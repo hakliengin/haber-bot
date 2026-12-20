@@ -13,6 +13,18 @@ Bu proje bir bulut oturumunda yazıldı. GitHub'a yüklenemediği için zip olar
 - Instagram yayıncısı (graph.instagram.com) ve Telegram onay modu hazır, ama ikisi de henüz test edilmedi.
 - GitHub Actions zamanlaması hazır: `.github/workflows/bot.yml`.
 
+## Güncel durum (20 Aralık 2026, yerel oturum): önce burayı oku
+- Kod GitHub'da, `GEMINI_API_KEY` ekli, Gemini API çalışıyor (`gemini-3.5-flash-lite`). Aşağıdaki 1. ve 2. madde bitti.
+- `feat/tek-sayfa-ve-secim` dalı: tek görselli haber kartı, serbest lisanslı fotoğraf (`bot/photo.py`), 21 yayıncı / 34 akış,
+  Türkiye'yi ilgilendiren dış haber kuralı, sıkı seçim, tarafsız dil kuralları, `preview` komutu. Yerel test geçti, `main`'e eklenmedi.
+- Yerelde çalıştırma: `.venv\Scripts\python.exe tests\test_offline.py`
+
+Sıradaki işler:
+1. GitHub Actions'ta bu dalı seçip cmd=`preview` ile çalıştır; Gemini'nin puanını ve dilini incele, sonra `main`'e ekle.
+2. Onay yolu: kullanıcının Telegram hesabı yok. Ya ücretsiz hesap açacak ya da başka yol kurulacak.
+3. Instagram profesyonel hesap ve Meta uygulaması (aşağıda 3-4), `account_name` ayarı.
+4. Açıklayıcı Reels: zor konuyu öncesi, sonrası ve Türkiye'ye etkisiyle, harita ve 2D animasyonla anlatmak. Sonra Azure sesi.
+
 ## Yapılacaklar (sırayla)
 1. Bu klasörü GitHub'daki **hakliengin/haber-bot** deposuna gönder (depo Public, boş):
    `git remote add origin https://github.com/hakliengin/haber-bot && git push -u origin main`

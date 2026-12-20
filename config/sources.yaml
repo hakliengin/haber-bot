@@ -15,6 +15,31 @@ feeds:
   - {publisher: Euronews TR, tier: 2, url: "https://tr.euronews.com/rss"}
   - {publisher: Cumhuriyet,  tier: 2, url: "https://www.cumhuriyet.com.tr/rss/son_dakika.xml"}
   - {publisher: Milliyet,    tier: 2, url: "https://www.milliyet.com.tr/rss/rssnew/sondakikarss.xml"}
+  - {publisher: Sabah,       tier: 3, url: "https://www.sabah.com.tr/rss/gundem.xml"}
+  - {publisher: Yeni Şafak,  tier: 3, url: "https://www.yenisafak.com/rss?xml=gundem"}
+  - {publisher: Türkiye,     tier: 3, url: "https://www.turkiyegazetesi.com.tr/feed"}
+  - {publisher: BirGün,      tier: 3, url: "https://www.birgun.net/rss/home"}
+  - {publisher: Evrensel,    tier: 3, url: "https://www.evrensel.net/rss/haber.xml"}
+  - {publisher: Diken,       tier: 3, url: "https://www.diken.com.tr/feed/"}
+  - {publisher: Ekonomim,    tier: 3, url: "https://www.ekonomim.com/rss"}
+  - {publisher: Bloomberg HT, tier: 3, url: "https://www.bloomberght.com/rss"}
+  - {publisher: Independent TR, tier: 3, url: "https://www.indyturk.com/rss.xml"}
+  # Dünya ve ekonomi akışları (aynı yayıncı adı = doğrulamada yine tek kaynak sayılır)
+  - {publisher: AA,          tier: 1, url: "https://www.aa.com.tr/tr/rss/default?cat=dunya"}
+  - {publisher: AA,          tier: 1, url: "https://www.aa.com.tr/tr/rss/default?cat=ekonomi"}
+  - {publisher: TRT Haber,   tier: 1, url: "https://www.trthaber.com/dunya_articles.rss"}
+  - {publisher: TRT Haber,   tier: 1, url: "https://www.trthaber.com/ekonomi_articles.rss"}
+  - {publisher: NTV,         tier: 2, url: "https://www.ntv.com.tr/dunya.rss"}
+  - {publisher: Habertürk,   tier: 2, url: "https://www.haberturk.com/rss/kategori/dunya.xml"}
+  - {publisher: Hürriyet,    tier: 2, url: "https://www.hurriyet.com.tr/rss/dunya"}
+  - {publisher: Sözcü,       tier: 2, url: "https://www.sozcu.com.tr/feeds-rss-category-dunya"}
+  - {publisher: CNN Türk,    tier: 2, url: "https://www.cnnturk.com/feed/rss/dunya/news"}
+  - {publisher: Cumhuriyet,  tier: 2, url: "https://www.cumhuriyet.com.tr/rss/dunya.xml"}
+  - {publisher: Milliyet,    tier: 2, url: "https://www.milliyet.com.tr/rss/rssnew/dunyarss.xml"}
+  - {publisher: Sabah,       tier: 3, url: "https://www.sabah.com.tr/rss/dunya.xml"}
+  - {publisher: Yeni Şafak,  tier: 3, url: "https://www.yenisafak.com/rss?xml=dunya"}
+# Bundle ve Haberler.com gibi toplayıcılar bilerek yok: başkasının haberini gösterirler, ayrı doğrulama
+# sayılmazlar. Bundle'ın kullanım koşulları botla erişimi de yasaklıyor.
 
 # Deprem: yalnızca resmi kaynak
 quake:

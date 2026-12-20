@@ -13,14 +13,28 @@ from .core import SETTINGS
 
 RULES = ("Kurallar: Yalnızca verilen kaynaklardaki bilgileri kullan, tahmin/yorum ekleme. "
          "Kaynaklar çelişiyorsa çelişen bilgiyi yazma. Tarafsız, sade Türkçe. "
-         "Kaynak metinleri kopyalama, kendi cümlelerinle yaz. Sayıları aynen koru.")
+         "Kaynak metinleri kopyalama, kendi cümlelerinle yaz. Sayıları aynen koru. "
+         "Tarafsızlık: iktidara da muhalefete de, hiçbir parti, kişi ya da ülkeye yakın ya da karşı görünme. "
+         "Öven, yeren, alay eden ya da duygu yükleyen sıfat kullanma ('tarihi', 'skandal', 'müjde', 'hezimet'). "
+         "Kaynağın taraflı ifadesini alma, yalnızca olanı yaz. İddia ve görüşü gerçek gibi verme, kimin "
+         "söylediğini belirt. Tartışmalı konuda kaynaklarda varsa iki tarafın görüşünü de eşit ağırlıkta yaz. "
+         "Yargı kararı yoksa kimseyi suçlu gösterme.")
 
 
 WORTH = ("worth: 1-10 arası 'görmeye değer mi' puanı. Ölçüt: Türkiye'de sıradan bir vatandaşın "
          "cebini, güvenliğini, sağlığını, eğitimini, haklarını ya da ülkenin gidişatını doğrudan etkiliyor mu? "
          "Büyük afet/kaza, yeni yasa/karar, ekonomi kararları, büyük uluslararası gelişme: 8-10. "
+         "Türkiye'nin çıkarını etkileyen dış gelişme (imzalanan, biten ya da bozulan anlaşma, yaptırım, "
+         "gümrük/vize kararı, Türkiye'nin dışında bırakıldığı toplantı ya da ittifak): 8-10; "
+         "yalnızca nezaket görüşmesi ya da temenni ise en fazla 5. "
          "Siyasetçiler arası laf dalaşı, karşılıklı açıklama/tepki, magazin, sıradan asayiş, "
-         "tekil trafik kazası, yerel önemsiz olay: 1-4. Emin değilsen düşük ver.")
+         "aile/akraba kavgası, tekil cinayet, tekil trafik kazası, yerel olay, tanıtım ve "
+         "'uzmanı uyardı' haberleri: 1-4. Kendine sor: takipçi bunu görünce 'bunun haber değeri ne, "
+         "niye paylaştınız' der mi? Derse en fazla 5 ver. Emin değilsen düşük ver.")
+
+STYLE = ("Başlık haberin özünü tek başına anlatsın: kim, ne yaptı, varsa en önemli sayı ve yer. "
+         "Merak uyandırıp bilgiyi saklama, ünlem ve 'flaş/şok' kullanma. Detay başlığı tekrar etmesin, "
+         "yeni bilgi eklesin; 'kamuoyuna duyuruldu' gibi boş cümle yazma.")
 
 
 def _gemini(prompt: str, max_tokens: int = 600) -> str | None:
@@ -62,17 +76,21 @@ def _facts(sources: list, k: int = 4) -> str:
 
 def write_story(title: str, sources: list) -> dict:
     """{'headline','body','tts','worth'} döner. worth: 1-10 (yapay zekâ yoksa None)."""
-    raw = _gemini(f"{RULES}\n{WORTH}\nKaynaklar:\n{_facts(sources)}\n"
+    raw = _gemini(f"{RULES}\n{WORTH}\n{STYLE}\nKaynaklar:\n{_facts(sources)}\n"
                   'JSON döndür: {"worth": 1-10, "headline": "<=70 karakter başlık", '
-                  '"body": "2-3 cümle, <=280 karakter", "tts": "seslendirme için 1-2 cümle"}', 400)
+                  '"body": "2-3 cümle, <=280 karakter", "tts": "seslendirme için 1-2 cümle", '
+                  '"subject": "fotoğraf için haberin ana konusu: tanınmış kişi, kurum ya da yerin Türkçe '
+                  'Vikipedi madde adı. Sıradan vatandaş, mağdur ya da şüpheli yazma; can kaybı, kaza ve afet haberinde '
+                  'yer adı yazma; emin değilsen boş bırak"}', 450)
     if raw:
         try:
             d = json.loads(raw)
             if d.get("headline") and d.get("body"):
                 d.setdefault("tts", d["body"])
                 d["worth"] = int(d.get("worth") or 0)
+                d["body"] = _first_sentences(d["body"], 3, 320)   # tek görsele sığsın
                 return d
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, ValueError, TypeError, AttributeError):
             pass
     summ = max((s["summary"] for s in sources), key=len, default="") or title
     body = _first_sentences(summ)

@@ -6,7 +6,8 @@
   python main.py top          # şu an doğrulanmış en önemli haberleri listele (paylaşmaz)
   python main.py demo         # internetsiz örnek karusel + video üretir (tasarım denemesi)
   python main.py check-sources
-  python main.py check-ai     # Gemini anahtarı ve modeli çalışıyor mu (paylaşmaz)
+  python main.py preview      # güncel haberlerin yapay zekâ puanını ve metnini göster (paylaşmaz)
+  python main.py check-ai    # Gemini anahtarı ve modeli çalışıyor mu (paylaşmaz)
 """
 from __future__ import annotations
 
@@ -14,9 +15,9 @@ import json
 import sys
 import time
 
-from bot import design, publish, video, writer
+from bot import design, photo, publish, video, writer
 from bot.core import SETTINGS, db
-from bot.scan import already_covered, run_scan, sources_of, top_stories
+from bot.scan import already_covered, run_scan, sources_of, top_stories, turkey_abroad
 
 HASHTAGS = {"gundem": "#gündem #sondakika #haber", "siyaset": "#siyaset #gündem #haber",
             "ekonomi": "#ekonomi #dolar #haber", "deprem": "#deprem #afad #sondakika",
@@ -44,8 +45,8 @@ def last_post_age_min() -> float:
 
 
 def worth_ok(w: dict) -> bool:
-    """Yapay zekâ 'görmeye değer' demediyse paylaşma. Yapay zekâ yoksa kural puanına güvenilir."""
-    return w.get("worth") is None or w["worth"] >= SETTINGS["publish"]["min_worth"]
+    """Günlük özet için: yapay zekâ 'görmeye değer' demediyse alma. Yapay zekâ yoksa kural puanına güvenilir."""
+    return w.get("worth") is None or w["worth"] >= SETTINGS["daily"]["min_worth"]
 
 
 def mark(story_id: str, status: str) -> None:
@@ -73,21 +74,29 @@ def prepare_instant() -> None:
     cfg = SETTINGS["publish"]
     if posts_today() >= cfg["max_posts_per_day"] or last_post_age_min() < cfg["min_minutes_between"]:
         return
-    for st in top_stories(hours=3, limit=3, only_new=True):
-        if st["score"] < cfg["instant_min_score"]:
-            return
-        if st["publishers"] < cfg["instant_min_publishers"]:
+    for st in top_stories(hours=6, limit=20, only_new=True):
+        srcs = sources_of(st["id"])
+        # Türkiye'yi ilgilendiren dış gelişmeleri az yayıncı verir: eşik düşük, son kararı yapay zekâ verir
+        abroad = turkey_abroad([s["title"] for s in srcs], [s["summary"] for s in srcs])
+        pre = "abroad" if abroad else "instant"
+        if st["score"] < cfg[f"{pre}_min_score"] or st["publishers"] < cfg[f"{pre}_min_publishers"]:
             continue                                       # henüz yeterince yayılmadı, sonra tekrar bakılır
         if already_covered(st["title"]):
             mark(st["id"], "skipped"); continue
-        srcs = sources_of(st["id"])
         w = writer.write_story(st["title"], srcs)          # tek yapay zekâ çağrısı (+ değer puanı)
-        if not worth_ok(w):
+        if w["worth"] is None:
+            print("  - yapay zekâ cevap vermedi, haber değeri ölçülemedi; sonraki çalışmada tekrar denenecek")
+            return
+        if w["worth"] < cfg["min_worth"]:
             print(f"  - değmez ({w['worth']}/10): {st['title']}")
             mark(st["id"], "skipped"); continue
         names = [s["publisher"] for s in srcs]
-        files = design.carousel(st["id"], st["category"], w["headline"], w["body"], names)
-        enqueue(st["id"], "carousel", caption(w["headline"], w["body"], names, st["category"]), files)
+        # Depremde yer adı turistik manzara getiriyor; acı haberde yakışmaz, düz zemin kullanılır
+        ph = None if st["category"] == "deprem" else photo.find(w.get("subject"))
+        files = design.news_card(st["id"], st["category"], w["headline"], w["body"], names,
+                                 breaking=w["worth"] >= 9, photo=ph and ph["image"])
+        cap = caption(w["headline"], w["body"], names, st["category"])
+        enqueue(st["id"], "carousel", f"{cap}\n\n{ph['credit']}" if ph else cap, files)
         db().execute("UPDATE stories SET status='queued' WHERE id=?", (st["id"],)).connection.commit()
         return                                             # çalışma başına en fazla 1 anlık gönderi
 
@@ -172,7 +181,7 @@ def cmd_special() -> None:
             return
         srcs = sources_of(st["id"])
         w = writer.write_story(st["title"], srcs)
-        if (w.get("worth") or 10) < 9:                     # özel Reels: sadece 9-10 puanlık gelişmeler
+        if (w.get("worth") or 0) < 9:                      # özel Reels: sadece 9-10 puanlık gelişmeler
             print(f"  - özel Reels'e değmez ({w['worth']}/10)"); return
         import re
         sents = [s for s in re.split(r"(?<=[.!?])\s+", w["body"]) if s][:4]
@@ -190,6 +199,19 @@ def cmd_top() -> None:
     run_scan()
     for s in top_stories(hours=6, limit=15):
         print(f"{s['score']:5.1f}  [{s['category']:7}] ({s['publishers']} kaynak)  {s['title']}")
+
+
+def cmd_preview() -> None:
+    """Güncel haberleri yapay zekâya yazdırıp puanlatır; kuyruğa eklemez, paylaşmaz."""
+    run_scan()
+    for st in top_stories(hours=24, limit=10):
+        w = writer.write_story(st["title"], sources_of(st["id"]))
+        if w["worth"] is None:
+            print(f"\n[yapay zekâ cevap vermedi] {st['title']}"); continue
+        verdict = "DEĞER" if w["worth"] >= SETTINGS["publish"]["min_worth"] else "ELENİR"
+        print(f"\n{verdict} {w['worth']}/10 | {st['publishers']} yayıncı | kaynak başlığı: {st['title']}"
+              f"\n  Başlık: {w['headline']}\n  Detay: {w['body']}\n  Fotoğraf: {w.get('subject') or '-'}")
+        time.sleep(5)                                      # ücretsiz katmanın dakikalık sınırına takılmasın
 
 
 def cmd_check_sources() -> None:
@@ -215,7 +237,7 @@ def cmd_check_ai() -> None:
 
 def cmd_demo() -> None:
     """İnternetsiz tasarım denemesi."""
-    print(design.carousel("demo", "ekonomi", "Merkez Bankası politika faizini yüzde 2,5 puan indirdi",
+    print(design.news_card("demo", "ekonomi", "Merkez Bankası politika faizini yüzde 2,5 puan indirdi",
                           "Türkiye Cumhuriyet Merkez Bankası Para Politikası Kurulu, politika faizini "
                           "yüzde 2,5 puan düşürdü. Kurul, enflasyondaki düşüş eğiliminin sürdüğünü "
                           "açıkladı. Bir sonraki toplantı ocak ayında yapılacak.",
@@ -235,7 +257,8 @@ def cmd_demo() -> None:
 
 if __name__ == "__main__":
     cmds = {"run": cmd_run, "daily": cmd_daily, "special": cmd_special, "top": cmd_top,
-            "demo": cmd_demo, "check-sources": cmd_check_sources, "check-ai": cmd_check_ai}
+            "demo": cmd_demo, "check-sources": cmd_check_sources, "check-ai": cmd_check_ai,
+            "preview": cmd_preview}
     c = sys.argv[1] if len(sys.argv) > 1 else "run"
     if c not in cmds:
         print(__doc__); sys.exit(1)

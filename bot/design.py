@@ -1,11 +1,11 @@
-"""Tema ve çizim yardımcıları + karusel/deprem kartları (Pillow, ücretsiz)."""
+"""Tema ve çizim yardımcıları + haber/deprem kartları (Pillow, ücretsiz)."""
 from __future__ import annotations
 
 from datetime import datetime
 from functools import lru_cache
 from zoneinfo import ZoneInfo
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from .core import FONTS, OUT, SETTINGS
 
@@ -93,41 +93,61 @@ def footer(draw, w: int, h: int, sources: str = "") -> None:
         draw.text((w - 70 - draw.textlength(txt, font=f), h - 90), txt, font=f, fill=T["muted"])
 
 
-# ---------- Karusel (1080x1350) ----------
+# ---------- Haber kartı (1080x1350) ----------
 W, H = 1080, 1350
 
 
-def carousel(story_id: str, category: str, headline: str, body: str, sources: list[str],
-             breaking: bool = True) -> list[str]:
+def _paste_photo(img: Image.Image, photo: Image.Image, text_top: int) -> None:
+    """Fotoğrafı üst bölüme kırparak yerleştir, metne doğru zemin rengine erit."""
+    h = min(H, text_top + 60)
+    # Dikey portrelerde yüz üsttedir: kırpmayı yukarıya yakın tut
+    ph = ImageOps.fit(photo, (W, h), Image.LANCZOS, centering=(0.5, 0.15 if photo.height > photo.width else 0.5))
+    fade0, fade1 = text_top - 330, text_top - 20
+    mask = Image.new("L", (1, h))
+    for yy in range(h):
+        t = min(1.0, max(0.0, (yy - fade0) / (fade1 - fade0)))
+        mask.putpixel((0, yy), round(255 * (1 - t * t * (3 - 2 * t))))
+    img.paste(ph, (0, 0), mask.resize((W, h)))
+
+
+def news_card(story_id: str, category: str, headline: str, body: str, sources: list[str],
+              breaking: bool = False, photo: Image.Image | None = None) -> list[str]:
+    """Haberin tamamı tek görselde: başlık, hemen altında kısa detay. Fotoğraf varsa üst bölümü kaplar."""
     color = T["category_colors"].get(category, T["accent"])
-    src = ", ".join(dict.fromkeys(sources))
     OUT.mkdir(exist_ok=True)
-    paths = []
-
-    # 1) Kapak
     img, d = base(W, H)
+    gap = 80 if photo else 100                             # başlık ile detay arası (çizgi dahil)
+    bottom = H - 150                                       # alt bilginin üstü
+    max_h = 720 if photo else bottom - 250                 # metnin kaplayabileceği en fazla yükseklik
+    hs, bs = (68, 40) if photo else (88, 46)
+    while True:                                            # sığana kadar başlık ve detayı birlikte küçült
+        hf, hl = fit_text(d, headline, "Black", W - 140, 4 if photo else 5, hs, 40)
+        bf, bl = fit_text(d, body, "Regular", W - 140, 9, bs, 30)
+        block_h = len(hl) * int(hf.size * 1.18) + gap + len(bl) * int(bf.size * 1.42)
+        if block_h <= max_h or (hs <= 40 and bs <= 30):
+            break
+        hs, bs = max(40, hs - 4), max(30, bs - 2)
+    if photo:
+        y = bottom - block_h                               # metin alta yaslanır, yüz ve konu üstte kalır
+        _paste_photo(img, photo, y)
+    else:
+        y = 250 + max(0, (bottom - 250 - block_h) // 2)
     d.rectangle((0, 0, W, 14), fill=color)
-    x = chip(d, (70, 90), "SON DAKİKA" if breaking else "GÜNDEM", T["accent"]) + 16
-    chip(d, (x, 90), CAT_LABEL.get(category, "GÜNDEM"), color)
-    d.text((70, 175), now_label(), font=font("SemiBold", 28), fill=T["muted"])
-    f, lines = fit_text(d, headline, "Black", W - 140, 7, 92)
-    block_h = len(lines) * int(f.size * 1.18)
-    draw_lines(d, (70, max(300, (H - block_h) // 2 - 40)), lines, f, T["text"])
-    d.text((70, H - 200), "Detaylar için kaydır →", font=font("SemiBold", 30), fill=color)
-    footer(d, W, H, src)
-    paths.append(str(OUT / f"{story_id}_1.jpg")); img.save(paths[-1], quality=92)
+    x, cy = 70, y - 90 if photo else 90
+    if breaking:
+        x = chip(d, (x, cy), "SON DAKİKA", T["accent"]) + 16
+    x = chip(d, (x, cy), CAT_LABEL.get(category, "GÜNDEM"), color)
+    if photo:
+        d.text((x + 24, cy + 10), now_label(), font=font("SemiBold", 26), fill=T["text"])
+    else:
+        d.text((70, 175), now_label(), font=font("SemiBold", 28), fill=T["muted"])
 
-    # 2) Detay
-    img, d = base(W, H)
-    d.rectangle((0, 0, 14, H), fill=color)
-    d.text((70, 90), "NE OLDU?", font=font("Black", 40), fill=color)
-    hf, hl = fit_text(d, headline, "Bold", W - 140, 3, 52)
-    y = draw_lines(d, (70, 170), hl, hf, T["text"]) + 40
-    bf, bl = fit_text(d, body, "Regular", W - 140, 12, 46, 30)
-    draw_lines(d, (70, y), bl, bf, T["text"], 1.42)
-    footer(d, W, H, src)
-    paths.append(str(OUT / f"{story_id}_2.jpg")); img.save(paths[-1], quality=92)
-    return paths
+    y = draw_lines(d, (70, y), hl, hf, T["text"])
+    d.rectangle((70, y + 24, 190, y + 32) if photo else (70, y + 34, 190, y + 42), fill=color)
+    draw_lines(d, (70, y + gap), bl, bf, T["text"], 1.42)
+    footer(d, W, H, ", ".join(dict.fromkeys(sources)))
+    p = str(OUT / f"{story_id}.jpg"); img.save(p, quality=92)
+    return [p]
 
 
 def quake_card(qid: str, mag: float, place: str, depth: float, ts: float) -> list[str]:

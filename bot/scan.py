@@ -85,6 +85,9 @@ NOISE = ["tepki gösterdi", "tepki", "yanıt verdi", "cevap verdi", "sert sözle
          "eleştirdi", "eleştiri", "sosyal medya", "paylaşımı", "gündem oldu", "olay sözler",
          "olay yaratan", "salvo", "yüklendi", "tartışma", "kavga", "iddia etti", "suçladı",
          "ne dedi", "şok sözler", "bombaladı", "kızdı", "ayar verdi", "çağrısı yaptı"]
+# Tekil asayiş olayları: puanı düşer, ancak çok sayıda yayıncı verirse yapay zekâya kadar gelir
+CRIME = ["akraba", "husumet", "hesaplaşma", "bıçak", "cinayet", "yeğen", "darp", "hırsız",
+         "dolandırıcı", "uyuşturucu", "kaçakçı", "komşu kavgası", "silahlı kavga"]
 COLD = ["burç", "tarif", "galeri", "foto", "izle", "reklam", "kampanya", "indirim", "masterchef",
         "survivor", "dizi", "yarışma", "eleme", "kim oldu", "nedir", "nasıl yapılır", "ne zaman",
         "hangi kanalda", "yol açabilir", "uzmanı uyardı", "faydaları", "doğru bilinen", "cilt",
@@ -94,12 +97,37 @@ COLD = ["burç", "tarif", "galeri", "foto", "izle", "reklam", "kampanya", "indir
 def is_clickbait(title: str) -> bool:
     letters = [c for c in title if c.isalpha()]
     upper = sum(c.isupper() for c in letters) / max(1, len(letters))
-    return "|" in title or upper > 0.6 or title.rstrip().endswith("?")
+    return "|" in title or upper > 0.6 or "?" in title
 
 
 def _has(t: str, k: str) -> bool:
     """Kelime başından eşleşme: 'zam' -> 'zamlandı' evet, 'egzama' hayır."""
     return re.search(r"(?<![\wçğıöşü])" + re.escape(k.strip()), t) is not None
+
+
+# Türkiye'yi ilgilendiren dış gelişme = Türkiye bağı + yabancı taraf + diplomasi/anlaşma konusu
+TR_LINK = ["türkiye", "türk ", "ankara", "erdoğan", "hakan fidan", "dışişleri bakanı fidan", "kktc"]
+ABROAD = ["ab", "ab'", "avrupa", "nato", "abd", "yunanistan", "kıbrıs", "rum", "israil", "mısır", "rusya",
+          "ukrayna", "suriye", "irak", "iran", "almanya", "fransa", "italya", "ingiltere", "çin", "libya",
+          "azerbaycan", "ermenistan", "katar", "suudi", "brüksel", "washington", "atina", "moskova", "bm"]
+DIPLOMACY = ["anlaşma", "mutabakat", "zirve", "yaptırım", "ambargo", "gümrük", "vize", "müzakere",
+             "ittifak", "iş birliği", "işbirliği", "muafiyet", "kota", "ihracat", "ithalat", "üyelik",
+             "dışında bırak", "dışında kal", "dışladı", "dışlandı", "süresi dol", "süresi bit", "feshet",
+             "çekildi", "imzala", "tatbikat", "deniz yetki", "boru hattı", "doğal gaz", "doğalgaz", "savunma"]
+# Tek başına Türkiye'yi ilgilendirdiği belli olan konular
+TR_TOPICS = ["doğu akdeniz", "mavi vatan", "gümrük birliği", "vize serbestisi", "montrö", "kıbrıs müzakere",
+             "ege adaları", "kıta sahanlığı", "f-35", "s-400", "caatsa", "tahıl koridoru"]
+
+
+def turkey_abroad(titles: list[str], summaries: list[str]) -> bool:
+    """Dış haber Türkiye'yi ilgilendiriyor mu? Taraf ve konu başlıkta, Türkiye bağı özette de olabilir."""
+    head = tr_lower(" . ".join(titles)) + " "
+    full = head + tr_lower(" . ".join(summaries)) + " "
+    if any(_has(head, k) for k in TR_TOPICS):
+        return True
+    # kısaltmalar (ab, bm, rum) kelimenin tamamı olarak aranır: 'abla', 'rumuz' eşleşmesin
+    abroad = any(re.search(r"(?<!\w)" + re.escape(k) + (r"(?!\w)" if len(k) <= 3 else ""), head) for k in ABROAD)
+    return abroad and any(_has(head, k) for k in DIPLOMACY) and any(_has(full, k) for k in TR_LINK)
 
 
 def categorize(text: str) -> str:
@@ -122,6 +150,8 @@ def score_story(title: str, publishers: int, tiers: list[int], age_h: float) -> 
         s -= 40
     if any(_has(t, k) for k in NOISE):
         s -= 45                                        # laf dalaşı: neredeyse hiç geçemez
+    if any(_has(t, k) for k in CRIME):
+        s -= 35
     if categorize(title) in ("magazin", "spor"):
         s -= 15                                        # gündemde öncelik halkı etkileyenlerde
     s -= 3 * max(0.0, age_h - 2)                      # bayatladıkça düşer
@@ -162,12 +192,14 @@ def cluster() -> int:
         arts = st["arts"]
         pubs = {a["publisher"] for a in arts}
         tiers = [min(a["tier"] for a in arts if a["publisher"] == p) for p in pubs]
-        # Başlık olarak en güvenilir (tier 1) yayıncınınkini seç
-        head = sorted(arts, key=lambda a: (a["tier"], a["published"]))[0]["title"]
+        # Başlık olarak tık tuzağı olmayanlar içinden en güvenilir (tier 1) yayıncınınkini seç
+        head = sorted(arts, key=lambda a: (is_clickbait(a["title"]), a["tier"], a["published"]))[0]["title"]
         first, last = min(a["published"] for a in arts), max(a["published"] for a in arts)
         ok = int(len(pubs) >= cfg["min_publishers"])
         verified += ok
         sc = score_story(head, len(pubs), tiers, (now - first) / 3600)
+        if sc > 0 and turkey_abroad([a["title"] for a in arts], [a["summary"] for a in arts]):
+            sc = min(100.0, sc + 25)                       # az yayıncı verse de öne çıksın
         con.execute("""INSERT INTO stories(id,title,category,score,publishers,first_seen,last_seen,verified)
             VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,
             category=excluded.category, score=excluded.score, publishers=excluded.publishers,

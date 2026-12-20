@@ -1,6 +1,6 @@
 # Haber Bot: Türkiye gündemi → Instagram (ücretsiz)
 
-5 dakikada bir Türkiye'deki haber kaynaklarını tarar. **En az 2 farklı yayıncıda** geçen haberleri doğrulanmış sayar, önem puanı verir ve önemli olanları kendi temasıyla Instagram'a karusel olarak paylaşır. Her sabah "Dün Türkiye'de neler oldu?" Reels'ini, çok önemli gelişmelerde de 1–2 dakikalık özel Reels'i seslendirmeli olarak hazırlar.
+5 dakikada bir Türkiye'deki haber kaynaklarını tarar. **En az 2 farklı yayıncıda** geçen haberleri doğrulanmış sayar, önem puanı verir ve önemli olanları kendi temasıyla Instagram'a tek görsel olarak paylaşır (üstte başlık, altında kısa detay). Her sabah "Dün Türkiye'de neler oldu?" Reels'ini, çok önemli gelişmelerde de 1–2 dakikalık özel Reels'i seslendirmeli olarak hazırlar.
 
 ## Maliyet: 0 TL
 
@@ -45,8 +45,8 @@ Instagram → Ayarlar → Hesap türü ve araçlar → **Profesyonel hesaba geç
 ### 3. Azure seslendirme
 portal.azure.com → **Speech** kaynağı oluştur → fiyat katmanı **Free F0** → "Keys and Endpoint" sayfasından anahtarı ve bölgeyi (ör. `westeurope`) al.
 
-### 4. Gemini anahtarı (isteğe bağlı)
-aistudio.google.com → Get API key. Anahtar girilmezse bot yapay zekâsız çalışır: metni kaynak özetinden alır.
+### 4. Gemini anahtarı
+aistudio.google.com → Get API key. Anahtar girilmezse haber değeri ölçülemediği için anlık haber gönderisi hazırlanmaz; deprem kartları ve günlük özet çalışmaya devam eder.
 
 ### 5. Telegram onay botu
 Telegram'da @BotFather → `/newbot` → bot jetonu. Sonra kendi botuna bir mesaj at; `https://api.telegram.org/bot<JETON>/getUpdates` adresinde görünen `chat.id` senin sohbet kimliğin olur.

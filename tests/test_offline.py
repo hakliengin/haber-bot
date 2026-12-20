@@ -26,4 +26,30 @@ assert any("faiz" in t for t in titles), "faiz haberi doğrulanmalıydı"
 assert any("tatil" in t for t in titles), "kar tatili doğrulanmalıydı"
 assert not any("boşandı" in t or "metrobüs" in t for t in titles), "tek kaynaklı haber geçmemeli"
 assert [r for r in rows if "faiz" in r["title"]][0]["publishers"] == 3
+
+# Tekil asayiş olayı anlık gönderi eşiğine ulaşmamalı
+lim = core.SETTINGS["publish"]["instant_min_score"]
+assert scan.score_story("Manisa'da akrabalar arasında kanlı hesaplaşma: Yeğenini öldüren amca yakalandı",
+                        4, [1, 2, 2, 3], 0.5) < lim, "aile kavgası geçmemeli"
+
+# Türkiye'yi ilgilendiren dış gelişme tanınmalı; ilgisiz dış haber ve iç haber tanınmamalı
+ta = scan.turkey_abroad
+assert ta(["Doğu Akdeniz zirvesi Atina'da toplandı"], [""])
+assert ta(["AB ile gümrük anlaşmasında yeni dönem"], ["Karar Türkiye'nin otomotiv ihracatını etkileyecek."])
+assert ta(["ABD'den savunma sanayisine yaptırım kararı"], ["Ankara karara tepki gösterdi."])
+assert not ta(["Çin ile Japonya arasında ticaret anlaşması"], ["Taraflar Tokyo'da bir araya geldi."])
+assert not ta(["Ablasını ziyaret etti, anlaşma sağlandı"], ["Ankara'da yaşandı."]), "'ab' kelime içinde eşleşmemeli"
+
+# Haber tek görselde olmalı; uzun metin alt bilgiye taşmadan sığmalı
+from PIL import Image
+from bot import design
+design.OUT = core.DATA
+long_h = "Cumhurbaşkanlığı kararnamesiyle emekli maaşlarına yüzde on beş ek artış yapıldı"
+for ph in (None, Image.new("RGB", (800, 1200), "white")):
+    files = design.news_card("uzun", "ekonomi", long_h, ("Düzenleme ocak ayında yürürlüğe girecek. " * 8).strip(),
+                             [], photo=ph)
+    assert len(files) == 1, "haber tek görselde kalmalı"
+    img = Image.open(files[0]).convert("RGB")
+    assert img.size == (1080, 1350)
+    assert all(max(img.getpixel((x, y))) < 60 for x in range(0, 1080, 4) for y in range(1205, 1228)), "metin taştı"
 print("TEST GEÇTİ")
