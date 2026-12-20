@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 
 import requests
 
@@ -49,7 +50,11 @@ def _gemini(prompt: str, max_tokens: int = 600) -> str | None:
                                  "responseMimeType": "application/json"}}
     try:
         # Anahtar adreste değil başlıkta: hata mesajlarına ve kayıtlara düşmesin
-        r = requests.post(url, headers={"x-goog-api-key": key}, json=body, timeout=40)
+        for wait in (5, 15, 0):                            # yoğunluk ve hız sınırı geçicidir, tekrar dene
+            r = requests.post(url, headers={"x-goog-api-key": key}, json=body, timeout=40)
+            if r.status_code not in (429, 500, 503) or not wait:
+                break
+            time.sleep(wait)
         if r.status_code >= 400:
             print(f"  ! Gemini {r.status_code}: {r.text[:300]}")
             return None
@@ -84,14 +89,18 @@ def write_story(title: str, sources: list) -> dict:
                   'yer adı yazma; emin değilsen boş bırak"}', 450)
     if raw:
         try:
-            d = json.loads(raw)
-            if d.get("headline") and d.get("body"):
-                d.setdefault("tts", d["body"])
-                d["worth"] = int(d.get("worth") or 0)
-                d["body"] = _first_sentences(d["body"], 3, 320)   # tek görsele sığsın
-                return d
-        except (json.JSONDecodeError, ValueError, TypeError, AttributeError):
-            pass
+            # Model bazen JSON'u listeye ya da ``` içine koyar, bazen sonuna fazladan metin ekler
+            d = json.JSONDecoder().raw_decode(raw[re.search(r"[\[{]", raw).start():])[0]
+            d = d[0] if isinstance(d, list) else d
+            d["worth"] = int(float(d["worth"]))
+            if not (d.get("headline") and d.get("body")):
+                d["worth"] = min(d["worth"], 1)            # metin yazmadıysa paylaşılamaz
+                d["headline"], d["body"] = d.get("headline") or title, d.get("body") or title
+            d["tts"] = d.get("tts") or d["body"]
+            d["body"] = _first_sentences(d["body"], 3, 320)   # tek görsele sığsın
+            return d
+        except (ValueError, TypeError, AttributeError, KeyError, IndexError) as e:
+            print(f"  ! Gemini cevabı okunamadı ({type(e).__name__}): {raw[:300]!r}")
     summ = max((s["summary"] for s in sources), key=len, default="") or title
     body = _first_sentences(summ)
     return {"headline": title[:90], "body": body, "tts": f"{title}. {body}", "worth": None}

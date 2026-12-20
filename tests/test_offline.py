@@ -40,6 +40,15 @@ assert ta(["ABD'den savunma sanayisine yaptırım kararı"], ["Ankara karara tep
 assert not ta(["Çin ile Japonya arasında ticaret anlaşması"], ["Taraflar Tokyo'da bir araya geldi."])
 assert not ta(["Ablasını ziyaret etti, anlaşma sağlandı"], ["Ankara'da yaşandı."]), "'ab' kelime içinde eşleşmemeli"
 
+# Gemini cevabı liste, kod bloğu ya da fazladan metinle gelse de okunmalı; bozuksa puan None olmalı
+from bot import writer
+real, good = writer._gemini, '{"worth": 9, "headline": "Başlık", "body": "Detay."}'
+for raw, worth in [(good, 9), (f"[{good}]", 9), (f"```json\n{good}\n```", 9), (good + "\nek", 9),
+                   ('{"worth": 3, "headline": "", "body": ""}', 1), ("bozuk", None), ('{"worth": 9, "he', None)]:
+    writer._gemini = lambda *a, raw=raw: raw
+    assert writer.write_story("Kaynak başlığı", [])["worth"] == worth, raw
+writer._gemini = real
+
 # Haber tek görselde olmalı; uzun metin alt bilgiye taşmadan sığmalı
 from PIL import Image
 from bot import design
