@@ -74,6 +74,7 @@ def prepare_instant() -> None:
     cfg = SETTINGS["publish"]
     if posts_today() >= cfg["max_posts_per_day"] or last_post_age_min() < cfg["min_minutes_between"]:
         return
+    asked = 0
     for st in top_stories(hours=6, limit=20, only_new=True):
         srcs = sources_of(st["id"])
         # Türkiye'yi ilgilendiren dış gelişmeleri az yayıncı verir: eşik düşük, son kararı yapay zekâ verir
@@ -83,6 +84,11 @@ def prepare_instant() -> None:
             continue                                       # henüz yeterince yayılmadı, sonra tekrar bakılır
         if already_covered(st["title"]):
             mark(st["id"], "skipped"); continue
+        used = db().execute("SELECT COUNT(*) FROM ai_calls WHERE ts>=?", (time.time() - 86400,)).fetchone()[0]
+        if asked >= cfg["max_ai_per_run"] or used >= cfg["max_ai_per_day"]:
+            return                                         # ücretsiz Gemini limitini koru
+        asked += 1
+        db().execute("INSERT INTO ai_calls VALUES(?)", (time.time(),)).connection.commit()
         w = writer.write_story(st["title"], srcs)          # tek yapay zekâ çağrısı (+ değer puanı)
         if w["worth"] is None:
             print("  - yapay zekâ cevap vermedi, haber değeri ölçülemedi; sonraki çalışmada tekrar denenecek")
@@ -95,7 +101,7 @@ def prepare_instant() -> None:
         ph = None if st["category"] == "deprem" else photo.find(w.get("subject"))
         files = design.news_card(st["id"], st["category"], w["headline"], w["body"], names,
                                  breaking=w["worth"] >= 9, photo=ph and ph["image"])
-        cap = caption(w["headline"], w["body"], names, st["category"])
+        cap = caption(w["headline"], w["detail"], names, st["category"])
         enqueue(st["id"], "carousel", f"{cap}\n\n{ph['credit']}" if ph else cap, files)
         db().execute("UPDATE stories SET status='queued' WHERE id=?", (st["id"],)).connection.commit()
         return                                             # çalışma başına en fazla 1 anlık gönderi
@@ -210,7 +216,7 @@ def cmd_preview() -> None:
             print(f"\n[yapay zekâ cevap vermedi] {st['title']}"); continue
         verdict = "DEĞER" if w["worth"] >= SETTINGS["publish"]["min_worth"] else "ELENİR"
         print(f"\n{verdict} {w['worth']}/10 | {st['publishers']} yayıncı | kaynak başlığı: {st['title']}"
-              f"\n  Başlık: {w['headline']}\n  Detay: {w['body']}\n  Fotoğraf: {w.get('subject') or '-'}")
+              f"\n  Başlık: {w['headline']}\n  Görsel: {w['body']}\n  Açıklama: {w['detail']}\n  Fotoğraf: {w.get('subject') or '-'}")
         time.sleep(5)                                      # ücretsiz katmanın dakikalık sınırına takılmasın
 
 

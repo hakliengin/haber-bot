@@ -10,6 +10,8 @@ verify:
 publish:
   instant_min_score: 65    # anlık gönderi için gereken önem puanı (0-100)
   instant_min_publishers: 3  # anlık gönderi için en az kaç yayıncı vermiş olmalı
+  max_ai_per_day: 80       # anlık haber için günlük Gemini çağrısı; kalan ücretsiz limit Reels'lere ayrılır
+  max_ai_per_run: 3        # her taramada en önemli en fazla 3 haber değerlendirilir
   abroad_min_score: 60     # Türkiye'yi ilgilendiren dış gelişmeler (anlaşma, zirve, yaptırım) için eşik
   abroad_min_publishers: 2
   min_worth: 7           # yapay zekâ haber değeri puanı (1-10); altı paylaşılmaz, puan yoksa da paylaşılmaz

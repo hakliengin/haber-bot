@@ -23,6 +23,7 @@ RULES = ("Kurallar: Yalnızca verilen kaynaklardaki bilgileri kullan, tahmin/yor
 
 
 WORTH = ("worth: 1-10 arası haber değeri puanı; 7 ve üstü paylaşılır. "
+         "Ana ölçüt: Türkiye'de yaşayan insanların genelini ilgilendiriyor mu? Ne kadar çok kişiyi ilgilendiriyorsa puan o kadar yüksek. "
          "Şehit haberi ve milli konular (ordu, güvenlik, sınır, milli yas): her zaman 9-10. "
          "Büyük afet, çok ölümlü kaza, yeni yasa/karar, ekonomi kararı, büyük uluslararası gelişme: 8-10. "
          "Türkiye'nin çıkarını etkileyen dış gelişme (imzalanan, biten ya da bozulan anlaşma, yaptırım, "
@@ -78,19 +79,21 @@ def _first_sentences(text: str, n: int = 2, limit: int = 260) -> str:
     return out if len(out) <= limit else out[:limit].rsplit(" ", 1)[0] + "…"
 
 
-def _facts(sources: list, k: int = 4) -> str:
+def _facts(sources: list, k: int = 4, chars: int = 220) -> str:
     # Her kaynaktan kısa parça: token'ı düşük tutar
-    return "\n".join(f"- [{s['publisher']}] {s['title']}. {s['summary'][:220]}" for s in sources[:k])
+    return "\n".join(f"- [{s['publisher']}] {s['title']}. {s['summary'][:chars]}" for s in sources[:k])
 
 
 def write_story(title: str, sources: list) -> dict:
     """{'headline','body','tts','worth'} döner. worth: 1-10 (yapay zekâ yoksa None)."""
-    raw = _gemini(f"{RULES}\n{WORTH}\n{STYLE}\nKaynaklar:\n{_facts(sources)}\n"
+    raw = _gemini(f"{RULES}\n{WORTH}\n{STYLE}\nKaynaklar:\n{_facts(sources, 5, 500)}\n"
                   'JSON döndür: {"worth": 1-10, "headline": "<=70 karakter başlık", '
-                  '"body": "2-3 cümle, <=280 karakter", "tts": "seslendirme için 1-2 cümle", '
+                  '"body": "görselde yazacak 1-2 kısa cümle, <=170 karakter", '
+                  '"detail": "gönderi açıklaması: ne oldu, öncesi, sonrası, kimi nasıl etkiliyor; 5-10 cümle. Kaynaklarda bilgi azsa kısa tut, uydurma", '
+                  '"tts": "seslendirme için 1-2 cümle", '
                   '"subject": "fotoğraf için haberin ana konusu: tanınmış kişi, kurum ya da yerin Türkçe '
                   'Vikipedi madde adı. Sıradan vatandaş, mağdur ya da şüpheli yazma; can kaybı, kaza ve afet haberinde '
-                  'yer adı yazma; emin değilsen boş bırak"}', 450)
+                  'yer adı yazma; emin değilsen boş bırak"}', 1200)
     if raw:
         try:
             # Model bazen JSON'u listeye ya da ``` içine koyar, bazen sonuna fazladan metin ekler
@@ -101,13 +104,14 @@ def write_story(title: str, sources: list) -> dict:
                 d["worth"] = min(d["worth"], 1)            # metin yazmadıysa paylaşılamaz
                 d["headline"], d["body"] = d.get("headline") or title, d.get("body") or title
             d["tts"] = d.get("tts") or d["body"]
-            d["body"] = _first_sentences(d["body"], 3, 320)   # tek görsele sığsın
+            d["detail"] = str(d.get("detail") or d["body"])[:1800]   # Instagram açıklama sınırı 2200 karakter
+            d["body"] = _first_sentences(d["body"], 2, 220)   # tek görsele sığsın
             return d
         except (ValueError, TypeError, AttributeError, KeyError, IndexError) as e:
             print(f"  ! Gemini cevabı okunamadı ({type(e).__name__}): {raw[:300]!r}")
     summ = max((s["summary"] for s in sources), key=len, default="") or title
     body = _first_sentences(summ)
-    return {"headline": title[:90], "body": body, "tts": f"{title}. {body}", "worth": None}
+    return {"headline": title[:90], "body": body, "detail": body, "tts": f"{title}. {body}", "worth": None}
 
 
 def write_daily(items: list[tuple[str, list]]) -> list[dict]:

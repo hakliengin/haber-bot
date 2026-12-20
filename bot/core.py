@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS quakes(
 CREATE TABLE IF NOT EXISTS queue(
   ref TEXT PRIMARY KEY, kind TEXT, caption TEXT, files TEXT, ts REAL, chars INT DEFAULT 0,
   status TEXT DEFAULT 'new');      -- new | waiting | approved | posted | rejected | failed
+CREATE TABLE IF NOT EXISTS ai_calls(ts REAL);   -- anlık haber için yapılan Gemini çağrıları
 CREATE TABLE IF NOT EXISTS posts(
   id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, ref TEXT, ts REAL, media_id TEXT, chars INT DEFAULT 0);
 """
