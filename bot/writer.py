@@ -22,16 +22,17 @@ RULES = ("Kurallar: Yalnızca verilen kaynaklardaki bilgileri kullan, tahmin/yor
          "Yargı kararı yoksa kimseyi suçlu gösterme.")
 
 
-WORTH = ("worth: 1-10 arası 'görmeye değer mi' puanı. Ölçüt: Türkiye'de sıradan bir vatandaşın "
-         "cebini, güvenliğini, sağlığını, eğitimini, haklarını ya da ülkenin gidişatını doğrudan etkiliyor mu? "
-         "Büyük afet/kaza, yeni yasa/karar, ekonomi kararları, büyük uluslararası gelişme: 8-10. "
+WORTH = ("worth: 1-10 arası haber değeri puanı; 7 ve üstü paylaşılır. "
+         "Şehit haberi ve milli konular (ordu, güvenlik, sınır, milli yas): her zaman 9-10. "
+         "Büyük afet, çok ölümlü kaza, yeni yasa/karar, ekonomi kararı, büyük uluslararası gelişme: 8-10. "
          "Türkiye'nin çıkarını etkileyen dış gelişme (imzalanan, biten ya da bozulan anlaşma, yaptırım, "
-         "gümrük/vize kararı, Türkiye'nin dışında bırakıldığı toplantı ya da ittifak): 8-10; "
-         "yalnızca nezaket görüşmesi ya da temenni ise en fazla 5. "
-         "Siyasetçiler arası laf dalaşı, karşılıklı açıklama/tepki, magazin, sıradan asayiş, "
-         "aile/akraba kavgası, tekil cinayet, tekil trafik kazası, yerel olay, tanıtım ve "
-         "'uzmanı uyardı' haberleri: 1-4. Kendine sor: takipçi bunu görünce 'bunun haber değeri ne, "
-         "niye paylaştınız' der mi? Derse en fazla 5 ver. Emin değilsen düşük ver.")
+         "gümrük/vize kararı, Türkiye'nin dışında bırakıldığı toplantı ya da ittifak): 8-10. "
+         "Ölümlü kaza ve yangın, ülkede konuşulan ya da sıra dışı cinayet, önemli operasyon, son dakika "
+         "gelişmesi: 7-8. "
+         "Ölüm ya da ağır sonuç içermeyen sıradan olay (araç yangını, trafik yoğunluğu, küçük kavga), günlük "
+         "hava durumu, tek ilçeyi ilgilendiren idari duyuru, siyasetçiler arası laf dalaşı, nezaket görüşmesi, "
+         "magazin, tanıtım ve 'uzmanı uyardı' haberi: 1-4. "
+         "Kendine sor: takipçi bunu görünce 'ne alaka, bunu niye paylaştınız' der mi? Derse en fazla 4 ver.")
 
 STYLE = ("Başlık haberin özünü tek başına anlatsın: kim, ne yaptı, varsa en önemli sayı ve yer. "
          "Merak uyandırıp bilgiyi saklama, ünlem ve 'flaş/şok' kullanma. Detay başlığı tekrar etmesin, "

@@ -27,10 +27,11 @@ assert any("tatil" in t for t in titles), "kar tatili doğrulanmalıydı"
 assert not any("boşandı" in t or "metrobüs" in t for t in titles), "tek kaynaklı haber geçmemeli"
 assert [r for r in rows if "faiz" in r["title"]][0]["publishers"] == 3
 
-# Tekil asayiş olayı anlık gönderi eşiğine ulaşmamalı
+# Şehit ve ölümlü yangın haberi eşiği geçmeli; köprü adı şehit haberi sayılmamalı
 lim = core.SETTINGS["publish"]["instant_min_score"]
-assert scan.score_story("Manisa'da akrabalar arasında kanlı hesaplaşma: Yeğenini öldüren amca yakalandı",
-                        4, [1, 2, 2, 3], 0.5) < lim, "aile kavgası geçmemeli"
+assert scan.score_story("Van'da görevi başında rahatsızlanan asker şehit oldu", 3, [1, 2, 2], 0.5) >= lim
+assert scan.score_story("Evde çıkan yangında anne ile iki kızı hayatını kaybetti", 4, [2, 2, 3, 3], 0.5) >= lim
+assert scan.score_story("15 Temmuz Şehitler Köprüsü'nde otomobil arızası", 3, [2, 2, 2], 0.5) < lim
 
 # Türkiye'yi ilgilendiren dış gelişme tanınmalı; ilgisiz dış haber ve iç haber tanınmamalı
 ta = scan.turkey_abroad

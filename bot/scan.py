@@ -85,7 +85,7 @@ NOISE = ["tepki gösterdi", "tepki", "yanıt verdi", "cevap verdi", "sert sözle
          "eleştirdi", "eleştiri", "sosyal medya", "paylaşımı", "gündem oldu", "olay sözler",
          "olay yaratan", "salvo", "yüklendi", "tartışma", "kavga", "iddia etti", "suçladı",
          "ne dedi", "şok sözler", "bombaladı", "kızdı", "ayar verdi", "çağrısı yaptı"]
-# Tekil asayiş olayları: puanı düşer, ancak çok sayıda yayıncı verirse yapay zekâya kadar gelir
+# Asayiş olayları: puanı biraz düşer; yeterince yayıncı verirse son kararı yapay zekâ verir
 CRIME = ["akraba", "husumet", "hesaplaşma", "bıçak", "cinayet", "yeğen", "darp", "hırsız",
          "dolandırıcı", "uyuşturucu", "kaçakçı", "komşu kavgası", "silahlı kavga"]
 COLD = ["burç", "tarif", "galeri", "foto", "izle", "reklam", "kampanya", "indirim", "masterchef",
@@ -141,7 +141,7 @@ def categorize(text: str) -> str:
 
 
 def score_story(title: str, publishers: int, tiers: list[int], age_h: float) -> float:
-    t = tr_lower(title)
+    t = tr_lower(title).replace("şehitler köprüsü", "")   # köprü adı şehit haberi sayılmasın
     s = 18 * min(publishers, 6)                       # kaç farklı yayıncı -> en güçlü sinyal
     s += 8 * sum(1 for x in tiers if x == 1)          # ajans/kamu yayıncısı teyidi
     s += sum(v for k, v in HOT.items() if _has(t, k))
@@ -151,7 +151,7 @@ def score_story(title: str, publishers: int, tiers: list[int], age_h: float) -> 
     if any(_has(t, k) for k in NOISE):
         s -= 45                                        # laf dalaşı: neredeyse hiç geçemez
     if any(_has(t, k) for k in CRIME):
-        s -= 35
+        s -= 10
     if categorize(title) in ("magazin", "spor"):
         s -= 15                                        # gündemde öncelik halkı etkileyenlerde
     s -= 3 * max(0.0, age_h - 2)                      # bayatladıkça düşer

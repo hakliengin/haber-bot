@@ -12,7 +12,7 @@ fotoğraf) → `bot/design.py` (kart) → `bot/publish.py` (onay, Instagram). Ko
 ## Değişmez kurallar
 - Tamamen ücretsiz kalacak. Görselde haber kaynağı yazılmaz.
 - Haber TEK görselde: üstte başlık, altında kısa detay.
-- Yalnızca gerçekten önemli haber: "bunu niye paylaştınız" dedirtmeyecek. Türkiye'yi ilgilendiren dış gelişmeler önemli.
+- Şehit haberlerinin hepsi, milli konular, son dakika, ölümlü kaza ve dikkat çeken cinayetler paylaşılır. Yalnızca "ne alaka" dedirtecek haber elenir. Türkiye'yi ilgilendiren dış gelişmeler önemli.
 - Dil tam tarafsız: ne iktidara yakın ne karşıt. Kurallar `writer.py` içindeki `RULES`, `WORTH`, `STYLE`.
 - Fotoğraf yalnızca Wikimedia Commons'tan (serbest lisans). Haber sitelerinden fotoğraf alınmaz. Bundle'dan veri çekilmez.
 - `approval_mode: true` kalacak. Kullanıcı açıkça istemeden kapatma, Instagram'a hiçbir şey paylaşma.

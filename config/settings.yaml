@@ -8,11 +8,11 @@ verify:
   window_hours: 8          # eşleştirmede bakılan zaman aralığı
 
 publish:
-  instant_min_score: 80    # anlık gönderi için gereken önem puanı (0-100)
-  instant_min_publishers: 4  # anlık gönderi için en az kaç yayıncı vermiş olmalı
+  instant_min_score: 65    # anlık gönderi için gereken önem puanı (0-100)
+  instant_min_publishers: 3  # anlık gönderi için en az kaç yayıncı vermiş olmalı
   abroad_min_score: 60     # Türkiye'yi ilgilendiren dış gelişmeler (anlaşma, zirve, yaptırım) için eşik
   abroad_min_publishers: 2
-  min_worth: 8           # yapay zekâ haber değeri puanı (1-10); altı paylaşılmaz, puan yoksa da paylaşılmaz
+  min_worth: 7           # yapay zekâ haber değeri puanı (1-10); altı paylaşılmaz, puan yoksa da paylaşılmaz
   max_posts_per_day: 20    # Instagram API sınırı ~50/24 saat; güvenli pay bırakıyoruz
   min_minutes_between: 25  # iki anlık gönderi arası en az süre
   approval_mode: true      # true: paylaşmadan önce onay bekler (başlangıç için önerilir)
