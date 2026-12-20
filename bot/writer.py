@@ -16,6 +16,13 @@ RULES = ("Kurallar: Yalnızca verilen kaynaklardaki bilgileri kullan, tahmin/yor
          "Kaynak metinleri kopyalama, kendi cümlelerinle yaz. Sayıları aynen koru.")
 
 
+WORTH = ("worth: 1-10 arası 'görmeye değer mi' puanı. Ölçüt: Türkiye'de sıradan bir vatandaşın "
+         "cebini, güvenliğini, sağlığını, eğitimini, haklarını ya da ülkenin gidişatını doğrudan etkiliyor mu? "
+         "Büyük afet/kaza, yeni yasa/karar, ekonomi kararları, büyük uluslararası gelişme: 8-10. "
+         "Siyasetçiler arası laf dalaşı, karşılıklı açıklama/tepki, magazin, sıradan asayiş, "
+         "tekil trafik kazası, yerel önemsiz olay: 1-4. Emin değilsen düşük ver.")
+
+
 def _gemini(prompt: str, max_tokens: int = 600) -> str | None:
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
@@ -46,38 +53,42 @@ def _facts(sources: list, k: int = 4) -> str:
 
 
 def write_story(title: str, sources: list) -> dict:
-    """{'headline','body','tts'} döner."""
-    raw = _gemini(f"{RULES}\nKaynaklar:\n{_facts(sources)}\n"
-                  'JSON döndür: {"headline": "<=70 karakter başlık", '
+    """{'headline','body','tts','worth'} döner. worth: 1-10 (yapay zekâ yoksa None)."""
+    raw = _gemini(f"{RULES}\n{WORTH}\nKaynaklar:\n{_facts(sources)}\n"
+                  'JSON döndür: {"worth": 1-10, "headline": "<=70 karakter başlık", '
                   '"body": "2-3 cümle, <=280 karakter", "tts": "seslendirme için 1-2 cümle"}', 400)
     if raw:
         try:
             d = json.loads(raw)
             if d.get("headline") and d.get("body"):
                 d.setdefault("tts", d["body"])
+                d["worth"] = int(d.get("worth") or 0)
                 return d
         except json.JSONDecodeError:
             pass
     summ = max((s["summary"] for s in sources), key=len, default="") or title
     body = _first_sentences(summ)
-    return {"headline": title[:90], "body": body, "tts": f"{title}. {body}"}
+    return {"headline": title[:90], "body": body, "tts": f"{title}. {body}", "worth": None}
 
 
 def write_daily(items: list[tuple[str, list]]) -> list[dict]:
     """Günlük özet: tüm haberler TEK çağrıda (token tasarrufu)."""
     block = "\n\n".join(f"#{i+1}\n{_facts(src, 3)}" for i, (_, src) in enumerate(items))
-    raw = _gemini(f"{RULES}\nAşağıda dünün önemli haberleri var, önem sırasına göre.\n{block}\n"
-                  'Her biri için JSON listesi döndür: [{"headline": "<=60 karakter", '
-                  '"tts": "seslendirme, 1-2 kısa cümle, <=200 karakter"}]', 1500)
+    raw = _gemini(f"{RULES}\n{WORTH}\nAşağıda dünün aday haberleri var.\n{block}\n"
+                  'Her biri için sırayla JSON listesi döndür: [{"i": numara, "worth": 1-10, '
+                  '"headline": "<=60 karakter", "tts": "seslendirme, 1-2 kısa cümle, <=200 karakter"}]', 1800)
     if raw:
         try:
             lst = json.loads(raw)
             if isinstance(lst, list) and len(lst) == len(items):
+                for d in lst:
+                    d["worth"] = int(d.get("worth") or 0)
                 return lst
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, ValueError, TypeError):
             pass
     out = []
     for title, src in items:
         summ = max((s["summary"] for s in src), key=len, default="")
-        out.append({"headline": title[:80], "tts": f"{title}. {_first_sentences(summ, 1, 180)}".strip()})
+        out.append({"headline": title[:80], "tts": f"{title}. {_first_sentences(summ, 1, 180)}".strip(),
+                    "worth": None})
     return out

@@ -19,5 +19,6 @@ feeds:
 # Deprem: yalnızca resmi kaynak
 quake:
   afad_url: "https://servisnet.afad.gov.tr/apigateway/deprem/apiv2/event/filter"
-  min_magnitude_post: 4.5     # bu ve üstü anında paylaşılır
-  min_magnitude_list: 3.5     # günlük özete girebilir
+  min_magnitude_post: 5.0     # Türkiye'de bu ve üstü anında paylaşılır
+  min_magnitude_foreign: 6.0  # komşu ülkelerdeki deprem ancak bu büyüklükte paylaşılır
+  min_magnitude_list: 4.5     # günlük özete girebilir

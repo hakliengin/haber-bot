@@ -8,13 +8,23 @@ verify:
   window_hours: 8          # eşleştirmede bakılan zaman aralığı
 
 publish:
-  instant_min_score: 70    # anlık gönderi için gereken önem puanı
+  instant_min_score: 80    # anlık gönderi için gereken önem puanı (0-100)
+  instant_min_publishers: 3  # anlık gönderi için en az kaç yayıncı vermiş olmalı
+  min_worth: 7             # yapay zekâ "görmeye değer mi" puanı (1-10); altı paylaşılmaz
   max_posts_per_day: 20    # Instagram API sınırı ~50/24 saat; güvenli pay bırakıyoruz
   min_minutes_between: 25  # iki anlık gönderi arası en az süre
   approval_mode: true      # true: paylaşmadan önce onay bekler (başlangıç için önerilir)
 
 daily:
   max_items: 8
+  min_items: 4             # bundan az değerli haber varsa özet yine yapılır ama kısa olur
+  min_score: 60
+  min_publishers: 3
+
+special:                   # 1-2 dakikalık özel Reels: sadece gerçekten büyük gelişmeler
+  min_score: 92
+  min_publishers: 5
+  max_per_day: 2
   hour_local: 8            # her sabah 08:00 "Dün Türkiye'de neler oldu"
 
 theme:

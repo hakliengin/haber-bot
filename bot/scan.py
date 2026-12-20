@@ -73,7 +73,18 @@ HOT = {  # puan ekleyen kelimeler (halkı doğrudan ilgilendirenler)
     "tutuklandı": 6, "asgari ücret": 15, "emekli": 10, "zam": 10, "faiz": 10,
     "enflasyon": 10, "okullar tatil": 15, "kar tatili": 12, "seçim": 10, "istifa": 10,
     "deprem": 10, "tsunami": 20, "savaş": 12, "ateşkes": 10,
+    # cebe, hayata, güvenliğe doğrudan dokunanlar
+    "resmi gazete": 12, "yürürlüğe": 10, "kanun": 8, "yasa": 8, "kira": 10, "doğalgaz": 10,
+    "elektrik": 8, "akaryakıt": 10, "benzin": 8, "motorin": 8, "vergi": 8, "maaş": 10,
+    "memur": 8, "sgk": 8, "ösym": 10, "meb": 8, "sınav": 6, "tatil": 6, "yasak": 8,
+    "salgın": 12, "virüs": 8, "tahliye": 10, "kayıp": 6, "uçak": 4, "maden": 8, "göçük": 12,
 }
+# Siyasilerin kendi arasındaki atışmalar, laf dalaşı, sosyal medya polemikleri: paylaşılmaz
+NOISE = ["tepki gösterdi", "tepki", "yanıt verdi", "cevap verdi", "sert sözler", "çıkış yaptı",
+         "göndermesi", "gönderme", "hedef aldı", "tiye aldı", "atışma", "polemik", "kapışma",
+         "eleştirdi", "eleştiri", "sosyal medya", "paylaşımı", "gündem oldu", "olay sözler",
+         "olay yaratan", "salvo", "yüklendi", "tartışma", "kavga", "iddia etti", "suçladı",
+         "ne dedi", "şok sözler", "bombaladı", "kızdı", "ayar verdi", "çağrısı yaptı"]
 COLD = ["burç", "tarif", "galeri", "foto", "izle", "reklam", "kampanya", "indirim", "masterchef",
         "survivor", "dizi", "yarışma", "eleme", "kim oldu", "nedir", "nasıl yapılır", "ne zaman",
         "hangi kanalda", "yol açabilir", "uzmanı uyardı", "faydaları", "doğru bilinen", "cilt",
@@ -103,12 +114,14 @@ def categorize(text: str) -> str:
 
 def score_story(title: str, publishers: int, tiers: list[int], age_h: float) -> float:
     t = tr_lower(title)
-    s = 20 * min(publishers, 5)                       # kaç farklı yayıncı -> en güçlü sinyal
+    s = 18 * min(publishers, 6)                       # kaç farklı yayıncı -> en güçlü sinyal
     s += 8 * sum(1 for x in tiers if x == 1)          # ajans/kamu yayıncısı teyidi
     s += sum(v for k, v in HOT.items() if _has(t, k))
     s -= 25 * sum(1 for k in COLD if _has(t, k))
     if is_clickbait(title):
         s -= 40
+    if any(_has(t, k) for k in NOISE):
+        s -= 45                                        # laf dalaşı: neredeyse hiç geçemez
     if categorize(title) in ("magazin", "spor"):
         s -= 15                                        # gündemde öncelik halkı etkileyenlerde
     s -= 3 * max(0.0, age_h - 2)                      # bayatladıkça düşer

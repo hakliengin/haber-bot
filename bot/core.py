@@ -64,7 +64,8 @@ CREATE TABLE IF NOT EXISTS stories(
   publishers INT, first_seen REAL, last_seen REAL, verified INT DEFAULT 0,
   status TEXT DEFAULT 'new');      -- new | queued | posted | skipped
 CREATE TABLE IF NOT EXISTS quakes(
-  id TEXT PRIMARY KEY, mag REAL, place TEXT, depth REAL, ts REAL, status TEXT DEFAULT 'new');
+  id TEXT PRIMARY KEY, mag REAL, place TEXT, depth REAL, ts REAL, status TEXT DEFAULT 'new',
+  country TEXT);
 CREATE TABLE IF NOT EXISTS queue(
   ref TEXT PRIMARY KEY, kind TEXT, caption TEXT, files TEXT, ts REAL, chars INT DEFAULT 0,
   status TEXT DEFAULT 'new');      -- new | waiting | approved | posted | rejected | failed

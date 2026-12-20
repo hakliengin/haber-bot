@@ -42,6 +42,15 @@ def last_post_age_min() -> float:
     return (time.time() - t) / 60 if t else 1e9
 
 
+def worth_ok(w: dict) -> bool:
+    """Yapay zekâ 'görmeye değer' demediyse paylaşma. Yapay zekâ yoksa kural puanına güvenilir."""
+    return w.get("worth") is None or w["worth"] >= SETTINGS["publish"]["min_worth"]
+
+
+def mark(story_id: str, status: str) -> None:
+    db().execute("UPDATE stories SET status=? WHERE id=?", (status, story_id)).connection.commit()
+
+
 # ---------- Hazırlık ----------
 def prepare_quakes() -> None:
     try:
@@ -66,11 +75,15 @@ def prepare_instant() -> None:
     for st in top_stories(hours=3, limit=3, only_new=True):
         if st["score"] < cfg["instant_min_score"]:
             return
+        if st["publishers"] < cfg["instant_min_publishers"]:
+            continue                                       # henüz yeterince yayılmadı, sonra tekrar bakılır
         if already_covered(st["title"]):
-            db().execute("UPDATE stories SET status='skipped' WHERE id=?", (st["id"],)).connection.commit()
-            continue
+            mark(st["id"], "skipped"); continue
         srcs = sources_of(st["id"])
-        w = writer.write_story(st["title"], srcs)          # tek yapay zekâ çağrısı
+        w = writer.write_story(st["title"], srcs)          # tek yapay zekâ çağrısı (+ değer puanı)
+        if not worth_ok(w):
+            print(f"  - değmez ({w['worth']}/10): {st['title']}")
+            mark(st["id"], "skipped"); continue
         names = [s["publisher"] for s in srcs]
         files = design.carousel(st["id"], st["category"], w["headline"], w["body"], names)
         enqueue(st["id"], "carousel", caption(w["headline"], w["body"], names, st["category"]), files)
@@ -123,14 +136,16 @@ def cmd_run() -> None:
 
 def cmd_daily() -> None:
     from bot import tts
-    n = SETTINGS["daily"]["max_items"]
-    stories = top_stories(hours=26, limit=n)
-    if len(stories) < 3:
-        print("Günlük özet için yeterli doğrulanmış haber yok."); return
-    items = [(s["title"], sources_of(s["id"])) for s in stories]
-    texts = writer.write_daily(items)                      # TEK yapay zekâ çağrısı
-    for t, s in zip(texts, stories):
+    cfg = SETTINGS["daily"]
+    cands = [s for s in top_stories(hours=26, limit=cfg["max_items"] * 2)
+             if s["score"] >= cfg["min_score"] and s["publishers"] >= cfg["min_publishers"]]
+    items = [(s["title"], sources_of(s["id"])) for s in cands]
+    texts = writer.write_daily(items) if items else []     # TEK yapay zekâ çağrısı (+ değer puanları)
+    for t, s in zip(texts, cands):
         t["category"] = s["category"]
+    texts = [t for t in texts if worth_ok(t)][:cfg["max_items"]]
+    if len(texts) < cfg["min_items"]:
+        print(f"Günlük özet yapılmadı: sadece {len(texts)} değerli haber var."); return
     segs = video.daily_segments(texts)
     need = sum(len(s["tts"]) for s in segs)
     if need > tts.budget_left():
@@ -146,13 +161,18 @@ def cmd_special() -> None:
     from bot import tts
     today = db().execute("SELECT COUNT(*) FROM queue WHERE kind='reel' AND ref LIKE 'sp%' AND ts>=?",
                          (time.time() - 86400,)).fetchone()[0]
-    if today >= 3:
+    cfg = SETTINGS["special"]
+    if today >= cfg["max_per_day"]:
         return
     for st in top_stories(hours=6, limit=1):
-        if st["score"] < 90:
-            print("Özel Reels gerektiren gelişme yok."); return
+        if st["score"] < cfg["min_score"] or st["publishers"] < cfg["min_publishers"]:
+            print("Özel Reels gerektiren büyük gelişme yok."); return
+        if db().execute("SELECT 1 FROM queue WHERE ref=?", (f"sp{st['id']}",)).fetchone():
+            return
         srcs = sources_of(st["id"])
         w = writer.write_story(st["title"], srcs)
+        if (w.get("worth") or 10) < 9:                     # özel Reels: sadece 9-10 puanlık gelişmeler
+            print(f"  - özel Reels'e değmez ({w['worth']}/10)"); return
         import re
         sents = [s for s in re.split(r"(?<=[.!?])\s+", w["body"]) if s][:4]
         segs = video.special_segments(w["headline"], sents, st["category"])
