@@ -49,6 +49,18 @@ for raw, worth in [(good, 9), (f"[{good}]", 9), (f"```json\n{good}\n```", 9), (g
     assert writer.write_story("Kaynak başlığı", [])["worth"] == worth, raw
 writer._gemini = real
 
+# İlk model 503 verirse yedek modele geçmeli
+from types import SimpleNamespace as NS
+calls = []
+def fake_post(url, **kw):
+    calls.append(url)
+    ok = {"candidates": [{"content": {"parts": [{"text": good}]}}]}
+    return NS(status_code=503 if len(calls) == 1 else 200, text="yoğun", json=lambda: ok)
+os.environ["GEMINI_API_KEY"] = "test"
+real_post, writer.requests.post = writer.requests.post, fake_post
+assert writer.write_story("x", [])["worth"] == 9 and len(calls) == 2 and calls[0] != calls[1]
+writer.requests.post = real_post; del os.environ["GEMINI_API_KEY"]
+
 # Haber tek görselde olmalı; uzun metin alt bilgiye taşmadan sığmalı
 from PIL import Image
 from bot import design

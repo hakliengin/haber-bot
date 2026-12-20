@@ -42,21 +42,24 @@ def _gemini(prompt: str, max_tokens: int = 600) -> str | None:
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
         return None
-    url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
-           f"{SETTINGS['llm']['model']}:generateContent")
     body = {"contents": [{"parts": [{"text": prompt}]}],
             # Sınır, modelin düşünme token'larını da kapsar; cevap yarıda kesilmesin diye pay bırakılır
-            "generationConfig": {"maxOutputTokens": max_tokens + 1000,
+            "generationConfig": {"maxOutputTokens": max_tokens + 3000,
                                  "responseMimeType": "application/json"}}
     try:
         # Anahtar adreste değil başlıkta: hata mesajlarına ve kayıtlara düşmesin
-        for wait in (5, 15, 0):                            # yoğunluk ve hız sınırı geçicidir, tekrar dene
-            r = requests.post(url, headers={"x-goog-api-key": key}, json=body, timeout=40)
-            if r.status_code not in (429, 500, 503) or not wait:
+        # Ücretsiz modeller bazen yoğun olur (503): sıradaki modele geç, hepsi yoğunsa bekleyip bir tur daha dene
+        models = [SETTINGS["llm"]["model"], *SETTINGS["llm"].get("fallback_models", [])]
+        r = None
+        for i, model in enumerate(models * 2):
+            if i == len(models):
+                time.sleep(15)
+            r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                              headers={"x-goog-api-key": key}, json=body, timeout=40)
+            if r.status_code < 400:
                 break
-            time.sleep(wait)
+            print(f"  ! Gemini {model} {r.status_code}: {' '.join(r.text.split())[:160]}")
         if r.status_code >= 400:
-            print(f"  ! Gemini {r.status_code}: {r.text[:300]}")
             return None
         cand = r.json()["candidates"][0]
         text = "".join(p.get("text", "") for p in cand["content"]["parts"] if not p.get("thought"))
