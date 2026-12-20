@@ -1,0 +1,42 @@
+account_name: "@haberhesabi"      # Instagram kullanıcı adınla değiştir
+
+verify:
+  min_publishers: 2        # bir haber en az kaç FARKLI yayıncıda olmalı
+  match_threshold: 62      # başlık benzerliği (0-100); yükseltirsen daha katı eşleşir
+  window_hours: 8          # eşleştirmede bakılan zaman aralığı
+
+publish:
+  instant_min_score: 70    # anlık gönderi için gereken önem puanı
+  max_posts_per_day: 20    # Instagram API sınırı ~50/24 saat; güvenli pay bırakıyoruz
+  min_minutes_between: 25  # iki anlık gönderi arası en az süre
+  approval_mode: true      # true: paylaşmadan önce onay bekler (başlangıç için önerilir)
+
+daily:
+  max_items: 8
+  hour_local: 8            # her sabah 08:00 "Dün Türkiye'de neler oldu"
+
+theme:
+  bg: "#0E1116"
+  panel: "#161B22"
+  text: "#F2F4F7"
+  muted: "#9AA4B2"
+  accent: "#E63946"        # son dakika kırmızısı
+  category_colors:
+    gundem: "#E63946"
+    siyaset: "#3A86FF"
+    ekonomi: "#2A9D8F"
+    deprem: "#F4A261"
+    dunya: "#8338EC"
+    magazin: "#FF006E"
+    spor: "#06D6A0"
+
+tts:
+  provider: azure
+  voice: "tr-TR-EmelNeural"   # alternatif: tr-TR-AhmetNeural
+  rate: "+5%"
+  monthly_char_budget: 480000  # ücretsiz 500 bin; güvenlik payı
+
+llm:
+  # Ücretsiz Gemini (Google AI Studio). Anahtar yoksa sistem yapay zekâsız çalışır.
+  provider: gemini
+  model: "gemini-2.0-flash"

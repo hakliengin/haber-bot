@@ -1,0 +1,62 @@
+name: haber-bot
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"     # tarama (GitHub bazen birkaç dakika geciktirir)
+    - cron: "0 5 * * *"       # 05:00 UTC = 08:00 TR -> günlük özet
+    - cron: "17 */2 * * *"    # 2 saatte bir özel Reels kontrolü
+  workflow_dispatch:
+    inputs:
+      cmd:
+        description: "run | daily | special | top"
+        default: "run"
+
+concurrency: { group: haber-bot, cancel-in-progress: false }   # aynı anda tek çalışma
+
+permissions:
+  contents: write              # medyayı 'media' dalına koymak için
+
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
+      AZURE_SPEECH_REGION: ${{ secrets.AZURE_SPEECH_REGION }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TZ: Europe/Istanbul
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+
+      # Veritabanı (görülen haberler, kuyruk, karakter sayacı) çalışmalar arasında saklanır
+      - uses: actions/cache/restore@v4
+        with: { path: data, key: "db-${{ github.run_id }}", restore-keys: "db-" }
+
+      - name: Komutu seç
+        id: c
+        run: |
+          C="${{ github.event.inputs.cmd }}"
+          if [ -z "$C" ]; then
+            case "${{ github.event.schedule }}" in
+              "0 5 * * *") C=daily ;;
+              "17 */2 * * *") C=special ;;
+              *) C=run ;;
+            esac
+          fi
+          echo "cmd=$C" >> "$GITHUB_OUTPUT"
+
+      - if: steps.c.outputs.cmd != 'run'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - run: python main.py ${{ steps.c.outputs.cmd }}
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with: { path: data, key: "db-${{ github.run_id }}" }

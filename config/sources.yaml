@@ -1,0 +1,23 @@
+# Haber kaynakları (RSS).
+# publisher: aynı yayıncının farklı akışları tek kaynak sayılır (doğrulamada önemli).
+# tier: 1 = ajans/kamu yayıncısı, 2 = büyük ulusal yayıncı, 3 = diğer
+# Adresler zamanla değişebilir; çalışmayanı main.py check-sources ile görürsün.
+feeds:
+  - {publisher: AA,          tier: 1, url: "https://www.aa.com.tr/tr/rss/default?cat=guncel"}
+  - {publisher: TRT Haber,   tier: 1, url: "https://www.trthaber.com/sondakika.rss"}
+  - {publisher: BBC Türkçe,  tier: 1, url: "https://feeds.bbci.co.uk/turkce/rss.xml"}
+  - {publisher: DW Türkçe,   tier: 1, url: "https://rss.dw.com/rdf/rss-tur-all"}
+  - {publisher: NTV,         tier: 2, url: "https://www.ntv.com.tr/son-dakika.rss"}
+  - {publisher: Habertürk,   tier: 2, url: "https://www.haberturk.com/rss"}
+  - {publisher: Hürriyet,    tier: 2, url: "https://www.hurriyet.com.tr/rss/gundem"}
+  - {publisher: Sözcü,       tier: 2, url: "https://www.sozcu.com.tr/feeds-son-dakika"}
+  - {publisher: CNN Türk,    tier: 2, url: "https://www.cnnturk.com/feed/rss/all/news"}
+  - {publisher: Euronews TR, tier: 2, url: "https://tr.euronews.com/rss"}
+  - {publisher: Cumhuriyet,  tier: 2, url: "https://www.cumhuriyet.com.tr/rss/son_dakika.xml"}
+  - {publisher: Milliyet,    tier: 2, url: "https://www.milliyet.com.tr/rss/rssnew/sondakikarss.xml"}
+
+# Deprem: yalnızca resmi kaynak
+quake:
+  afad_url: "https://deprem.afad.gov.tr/apiv2/event/filter"
+  min_magnitude_post: 4.5     # bu ve üstü anında paylaşılır
+  min_magnitude_list: 3.5     # günlük özete girebilir
