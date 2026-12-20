@@ -15,7 +15,7 @@ import time
 
 from bot import design, publish, video, writer
 from bot.core import SETTINGS, db
-from bot.scan import run_scan, sources_of, top_stories
+from bot.scan import already_covered, run_scan, sources_of, top_stories
 
 HASHTAGS = {"gundem": "#gündem #sondakika #haber", "siyaset": "#siyaset #gündem #haber",
             "ekonomi": "#ekonomi #dolar #haber", "deprem": "#deprem #afad #sondakika",
@@ -62,15 +62,19 @@ def prepare_instant() -> None:
     cfg = SETTINGS["publish"]
     if posts_today() >= cfg["max_posts_per_day"] or last_post_age_min() < cfg["min_minutes_between"]:
         return
-    for st in top_stories(hours=3, limit=1, only_new=True):
+    for st in top_stories(hours=3, limit=3, only_new=True):
         if st["score"] < cfg["instant_min_score"]:
             return
+        if already_covered(st["title"]):
+            db().execute("UPDATE stories SET status='skipped' WHERE id=?", (st["id"],)).connection.commit()
+            continue
         srcs = sources_of(st["id"])
         w = writer.write_story(st["title"], srcs)          # tek yapay zekâ çağrısı
         names = [s["publisher"] for s in srcs]
         files = design.carousel(st["id"], st["category"], w["headline"], w["body"], names)
         enqueue(st["id"], "carousel", caption(w["headline"], w["body"], names, st["category"]), files)
         db().execute("UPDATE stories SET status='queued' WHERE id=?", (st["id"],)).connection.commit()
+        return                                             # çalışma başına en fazla 1 anlık gönderi
 
 
 # ---------- Kuyruk ----------

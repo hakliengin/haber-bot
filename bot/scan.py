@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import calendar
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -73,14 +74,28 @@ HOT = {  # puan ekleyen kelimeler (halkı doğrudan ilgilendirenler)
     "enflasyon": 10, "okullar tatil": 15, "kar tatili": 12, "seçim": 10, "istifa": 10,
     "deprem": 10, "tsunami": 20, "savaş": 12, "ateşkes": 10,
 }
-COLD = ["burç", "tarif", "galeri", "foto", "izle", "reklam", "kampanya", "indirim"]
+COLD = ["burç", "tarif", "galeri", "foto", "izle", "reklam", "kampanya", "indirim", "masterchef",
+        "survivor", "dizi", "yarışma", "eleme", "kim oldu", "nedir", "nasıl yapılır", "ne zaman",
+        "hangi kanalda", "yol açabilir", "uzmanı uyardı", "faydaları", "doğru bilinen", "cilt",
+        "rüya", "hava durumu", "namaz vakti", "şans oyunu", "milli piyango sonuç", "puan durumu"]
+
+
+def is_clickbait(title: str) -> bool:
+    letters = [c for c in title if c.isalpha()]
+    upper = sum(c.isupper() for c in letters) / max(1, len(letters))
+    return "|" in title or upper > 0.6 or title.rstrip().endswith("?")
+
+
+def _has(t: str, k: str) -> bool:
+    """Kelime başından eşleşme: 'zam' -> 'zamlandı' evet, 'egzama' hayır."""
+    return re.search(r"(?<![\wçğıöşü])" + re.escape(k.strip()), t) is not None
 
 
 def categorize(text: str) -> str:
-    t = f" {tr_lower(text)} "
+    t = tr_lower(text)
     best, hits = "gundem", 0
     for cat, kws in CATS.items():
-        h = sum(1 for k in kws if k in t)
+        h = sum(1 for k in kws if _has(t, k))
         if h > hits:
             best, hits = cat, h
     return best
@@ -90,8 +105,10 @@ def score_story(title: str, publishers: int, tiers: list[int], age_h: float) -> 
     t = tr_lower(title)
     s = 20 * min(publishers, 5)                       # kaç farklı yayıncı -> en güçlü sinyal
     s += 8 * sum(1 for x in tiers if x == 1)          # ajans/kamu yayıncısı teyidi
-    s += sum(v for k, v in HOT.items() if k in t)
-    s -= 25 * sum(1 for k in COLD if k in t)
+    s += sum(v for k, v in HOT.items() if _has(t, k))
+    s -= 25 * sum(1 for k in COLD if _has(t, k))
+    if is_clickbait(title):
+        s -= 40
     if categorize(title) in ("magazin", "spor"):
         s -= 15                                        # gündemde öncelik halkı etkileyenlerde
     s -= 3 * max(0.0, age_h - 2)                      # bayatladıkça düşer
@@ -126,6 +143,7 @@ def cluster() -> int:
             stories[sid] = {"norms": [a["norm"]], "arts": [a]}
         con.execute("UPDATE articles SET story=? WHERE id=?", (sid, a["id"]))
 
+    _merge_similar(con, stories)
     verified = 0
     for sid, st in stories.items():
         arts = st["arts"]
@@ -146,6 +164,31 @@ def cluster() -> int:
     return verified
 
 
+def _keywords(norm: str) -> set[str]:
+    return {w[:5] for w in norm.split() if len(w) >= 3}   # kök yaklaşımı: ilk 5 harf
+
+
+def _merge_similar(con, stories: dict) -> None:
+    """Aynı olayı farklı kelimelerle anlatan grupları birleştir: anahtar kök kelimelerin
+    en az yarısı ve en az 3 tanesi ortaksa aynı olaydır."""
+    ids = sorted(stories, key=lambda k: -len(stories[k]["arts"]))
+    for i, a in enumerate(ids):
+        if a not in stories:
+            continue
+        ka = set().union(*(_keywords(n) for n in stories[a]["norms"]))
+        for b in ids[i + 1:]:
+            if b not in stories:
+                continue
+            kb = set().union(*(_keywords(n) for n in stories[b]["norms"]))
+            common = len(ka & kb)
+            if common >= 3 and common >= 0.5 * min(len(ka), len(kb)):
+                stories[a]["norms"] += stories[b]["norms"]; stories[a]["arts"] += stories[b]["arts"]
+                con.execute("UPDATE articles SET story=? WHERE story=?", (a, b))
+                con.execute("DELETE FROM stories WHERE id=?", (b,))
+                del stories[b]
+                ka |= kb
+
+
 def run_scan() -> None:
     t0 = time.time()
     with ThreadPoolExecutor(8) as ex:
@@ -157,7 +200,7 @@ def run_scan() -> None:
 
 def top_stories(hours: float = 24, limit: int = 10, only_new: bool = False):
     con = db()
-    q = "SELECT * FROM stories WHERE verified=1 AND first_seen>=?"
+    q = "SELECT * FROM stories WHERE verified=1 AND score>0 AND first_seen>=?"
     if only_new:
         q += " AND status='new'"
     return con.execute(q + " ORDER BY score DESC LIMIT ?", (time.time() - hours * 3600, limit)).fetchall()
@@ -166,3 +209,15 @@ def top_stories(hours: float = 24, limit: int = 10, only_new: bool = False):
 def sources_of(story_id: str) -> list:
     return db().execute("SELECT publisher, title, summary, link FROM articles WHERE story=? ORDER BY tier",
                         (story_id,)).fetchall()
+
+
+def already_covered(title: str, hours: float = 24) -> bool:
+    """Son X saatte kuyruğa alınmış/paylaşılmış bir olayla aynı mı? (tekrar paylaşımı önler)"""
+    k = _keywords(normalize_title(title))
+    for r in db().execute("SELECT title FROM stories WHERE status!='new' AND last_seen>=?",
+                          (time.time() - hours * 3600,)):
+        kr = _keywords(normalize_title(r["title"]))
+        common = len(k & kr)
+        if common >= 3 and common >= 0.5 * min(len(k), len(kr)):
+            return True
+    return False
