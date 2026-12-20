@@ -1,4 +1,6 @@
 account_name: "@haberhesabi"      # Instagram kullanıcı adınla değiştir
+show_sources: false              # true yaparsan görsellerde ve açıklamada kaynak yazar
+# (Doğrulama her durumda kaynaklarla yapılır; bu ayar sadece görünümü etkiler.)
 
 verify:
   min_publishers: 2        # bir haber en az kaç FARKLI yayıncıda olmalı

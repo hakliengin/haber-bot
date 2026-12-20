@@ -23,8 +23,8 @@ HASHTAGS = {"gundem": "#gündem #sondakika #haber", "siyaset": "#siyaset #günde
 
 
 def caption(head: str, body: str, sources: list[str], cat: str) -> str:
-    src = ", ".join(dict.fromkeys(sources))
-    return f"{head}\n\n{body}\n\nKaynak: {src}\n\n{HASHTAGS.get(cat, '#haber')} #türkiye"
+    src = f"\n\nKaynak: {', '.join(dict.fromkeys(sources))}" if SETTINGS.get("show_sources") else ""
+    return f"{head}\n\n{body}{src}\n\n{HASHTAGS.get(cat, '#haber')} #türkiye"
 
 
 def enqueue(ref: str, kind: str, cap: str, files: list[str], chars: int = 0) -> None:
@@ -50,8 +50,9 @@ def prepare_quakes() -> None:
         for q in pending_big_quakes():
             files = design.quake_card(q["id"], q["mag"], q["place"], q["depth"], q["ts"])
             mag, dep = f"{q['mag']:.1f}".replace(".", ","), f"{q['depth']:.1f}".replace(".", ",")
+            src = "\n\nKaynak: AFAD" if SETTINGS.get("show_sources") else ""
             cap = (f"{q['place']} merkezli {mag} büyüklüğünde deprem meydana geldi. Derinlik {dep} km."
-                   f"\n\nKaynak: AFAD\n\n{HASHTAGS['deprem']}")
+                   f"{src}\n\n{HASHTAGS['deprem']}")
             enqueue(f"q{q['id']}", "carousel", cap, files)
             db().execute("UPDATE quakes SET status='queued' WHERE id=?", (q["id"],)).connection.commit()
     except Exception as e:  # noqa: BLE001

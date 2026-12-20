@@ -85,7 +85,7 @@ def base(w: int, h: int) -> tuple[Image.Image, ImageDraw.ImageDraw]:
 def footer(draw, w: int, h: int, sources: str = "") -> None:
     draw.line((70, h - 120, w - 70, h - 120), fill=T["panel"], width=3)
     draw.text((70, h - 95), SETTINGS["account_name"], font=font("Bold", 30), fill=T["text"])
-    if sources:
+    if sources and SETTINGS.get("show_sources"):
         f = font("Regular", 24)
         txt = f"Kaynak: {sources}"
         while draw.textlength(txt, font=f) > w - 520 and "," in txt:
