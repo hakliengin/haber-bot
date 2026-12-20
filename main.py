@@ -6,6 +6,7 @@
   python main.py top          # şu an doğrulanmış en önemli haberleri listele (paylaşmaz)
   python main.py demo         # internetsiz örnek karusel + video üretir (tasarım denemesi)
   python main.py check-sources
+  python main.py check-ai     # Gemini anahtarı ve modeli çalışıyor mu (paylaşmaz)
 """
 from __future__ import annotations
 
@@ -199,6 +200,19 @@ def cmd_check_sources() -> None:
         print(f"{'OK ' if entries else 'YOK'} {len(entries):3}  {f['publisher']}")
 
 
+def cmd_check_ai() -> None:
+    """Gemini'ye tek örnek istek atar; paylaşım yapmaz, kuyruğa eklemez."""
+    w = writer.write_story("Merkez Bankası politika faizini 2,5 puan indirdi", [
+        {"publisher": "Örnek A", "title": "Merkez Bankası faizi 2,5 puan indirdi",
+         "summary": "Para Politikası Kurulu politika faizini 2,5 puan düşürdü."},
+        {"publisher": "Örnek B", "title": "Faiz kararı açıklandı",
+         "summary": "Kurul, politika faizinde 2,5 puanlık indirime gitti."}])
+    print(json.dumps(w, ensure_ascii=False, indent=2))
+    if w["worth"] is None:
+        print("Gemini ÇALIŞMADI (yukarıdaki yapay zekâsız yedek metin)."); sys.exit(1)
+    print("Gemini çalışıyor.")
+
+
 def cmd_demo() -> None:
     """İnternetsiz tasarım denemesi."""
     print(design.carousel("demo", "ekonomi", "Merkez Bankası politika faizini yüzde 2,5 puan indirdi",
@@ -221,7 +235,7 @@ def cmd_demo() -> None:
 
 if __name__ == "__main__":
     cmds = {"run": cmd_run, "daily": cmd_daily, "special": cmd_special, "top": cmd_top,
-            "demo": cmd_demo, "check-sources": cmd_check_sources}
+            "demo": cmd_demo, "check-sources": cmd_check_sources, "check-ai": cmd_check_ai}
     c = sys.argv[1] if len(sys.argv) > 1 else "run"
     if c not in cmds:
         print(__doc__); sys.exit(1)

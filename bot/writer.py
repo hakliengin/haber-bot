@@ -30,14 +30,22 @@ def _gemini(prompt: str, max_tokens: int = 600) -> str | None:
     url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
            f"{SETTINGS['llm']['model']}:generateContent")
     body = {"contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"maxOutputTokens": max_tokens, "temperature": 0.2,
+            # Sınır, modelin düşünme token'larını da kapsar; cevap yarıda kesilmesin diye pay bırakılır
+            "generationConfig": {"maxOutputTokens": max_tokens + 1000,
                                  "responseMimeType": "application/json"}}
     try:
-        r = requests.post(url, params={"key": key}, json=body, timeout=40)
-        r.raise_for_status()
-        return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+        # Anahtar adreste değil başlıkta: hata mesajlarına ve kayıtlara düşmesin
+        r = requests.post(url, headers={"x-goog-api-key": key}, json=body, timeout=40)
+        if r.status_code >= 400:
+            print(f"  ! Gemini {r.status_code}: {r.text[:300]}")
+            return None
+        cand = r.json()["candidates"][0]
+        text = "".join(p.get("text", "") for p in cand["content"]["parts"] if not p.get("thought"))
+        if not text:
+            print(f"  ! Gemini boş cevap verdi ({cand.get('finishReason')})")
+        return text or None
     except Exception as e:  # noqa: BLE001
-        print(f"  ! Gemini: {e}")
+        print(f"  ! Gemini: {type(e).__name__}: {e}")
         return None
 
 
