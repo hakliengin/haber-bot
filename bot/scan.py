@@ -95,7 +95,9 @@ CRIME = ["akraba", "husumet", "hesaplaşma", "bıçak", "cinayet", "yeğen", "da
 COLD = ["burç", "tarif", "galeri", "foto", "izle", "reklam", "kampanya", "indirim", "masterchef",
         "survivor", "kim oldu", "nedir", "nasıl yapılır", "ne zaman",
         "hangi kanalda", "yol açabilir", "uzmanı uyardı", "faydaları", "doğru bilinen", "cilt",
-        "rüya", "hava durumu", "namaz vakti", "şans oyunu", "milli piyango sonuç", "puan durumu"]
+        "rüya", "hava durumu", "namaz vakti", "şans oyunu", "milli piyango sonuç", "puan durumu",
+        "tanıtımı", "fragman", "ön izleme", "bölüm", "karikatür", "dizisi", "reyting", "yayın akışı",
+        "gazete manşet", "köşe yazı"]
 
 
 # Rutin piyasa fiyatı (kullanıcı 21.12): "gram altın kaç TL", "dolar güne nasıl başladı" gelmesin;
