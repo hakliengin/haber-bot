@@ -184,14 +184,14 @@ def write_daily(items: list[tuple[str, list]], claude: bool = False) -> list[dic
                   f"arka arkaya TEK bir anlatım gibi okunacak: her tts, haberin kendi konusuna göre doğal bir geçişle "
                   f"başlasın (ör. 'Ekonomide', 'Sporda ise', 'Dış haberlerde', 'Bu arada', 'Sağlıkta', 'Bir de "
                   f"güldüren bir haber:'), önceki maddeye atıf yapmasın; habere giren kişi ve kurumun kim olduğu "
-                  f"yarım cümleyle söylensin. Kesik cümle değil, haber anlatır gibi akıcı 2 cümle.\n"
+                  f"yarım cümleyle söylensin. Her haber TEK akıcı cümle: ne oldu ve sonucu; ayrıntıya girme ki daha çok haber sığsın.\n"
                   "ÇOK ÖNEMLİ: Aynı olay özette yalnızca BİR kez geçer. Farklı kaynaktan, farklı açıdan ya da bir "
                   "kurumun aynı olayla ilgili açıklaması olsa bile (ör. şehit haberi ve Milli Savunma Bakanlığı'nın "
                   "açıklaması, aynı depremin iki haberi) ikinci haberi ayrı madde yapma: o maddede same_as alanına "
                   f"olayın ilk geçtiği maddenin numarasını yaz, bilgisini de ilk maddenin tts'ine kat.\n{block}\n"
                   'JSON döndür: {"items": [{"i": numara, '
-                  '"worth": 1-10, "headline": "ekranda, sonucu söyleyen <=60 karakter", "tts": "seslendirme, 1-2 '
-                  'akıcı cümle, <=210 karakter, başlığı aynen tekrar etmesin, isimler virgül ve ve ile ayrılsın; '
+                  '"worth": 1-10, "headline": "ekranda, sonucu söyleyen <=60 karakter", "tts": "seslendirme, '
+                  'TEK akıcı cümle, <=130 karakter, başlığı aynen tekrar etmesin, isimler virgül ve ve ile ayrılsın; '
                   'Türkçe ses okuyacak: İngilizce ve yabancı kelimeleri Türkçe okunuşuyla yaz (Made in -> meyd in, '
                   'Netflix -> netfliks, Black Friday -> blek fraydey), kısaltmayı okunduğu gibi yaz (NATO -> nato, ABD -> a be de)", "subject": "haberin merkezindeki kişi, kurum ya da '
                   'yerin Türkçe Vikipedi madde adı; acı/afet haberinde boş bırak", "same_as": "aynı olay daha önceki bir maddedeyse onun '
