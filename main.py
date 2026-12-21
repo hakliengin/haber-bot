@@ -416,9 +416,9 @@ def cmd_daily() -> None:
     cands = [g[0] for g in groups]
     items = [(g[0]["title"], [src for s in g for src in sources_of(s["id"])]) for g in groups]
     ref0 = f"daily{time.strftime('%Y%m%d')}"
-    n = db().execute("SELECT COUNT(*) FROM daily_tried WHERE day LIKE ?", (ref0 + "%",)).fetchone()[0]
+    n = db().execute("SELECT COUNT(*) FROM daily_tried WHERE day LIKE ?", (ref0 + "_d%",)).fetchone()[0]   # erteleme sayısı
     # TEK yapay zekâ çağrısı; Gemini yarım saattir yazamıyorsa son denemede Claude yazar (yedek, kullanıcı 21.12)
-    texts = writer.write_daily(items, claude=n > 6) if items else []
+    texts = writer.write_daily(items, claude=n >= 6) if items else []
     for t, s, (_, srcs) in zip(texts, cands, items):
         t["category"] = s["category"]
         t["links"] = [r["link"] for r in srcs if r["link"]]
@@ -428,9 +428,9 @@ def cmd_daily() -> None:
     ok = [t for t in texts if t.get("ai") is not False]
     if len(ok) < cfg["min_items"]:
         con = db()
-        if n <= 6:
+        if n < 7:
             con.execute("DELETE FROM daily_tried WHERE day=?", (ref0,))
-            con.execute("INSERT INTO daily_tried VALUES(?)", (f"{ref0}_d{n}",)); con.commit()
+            con.execute("INSERT OR IGNORE INTO daily_tried VALUES(?)", (f"{ref0}_d{n + 1}",)); con.commit()
             print(f"Günlük özet ertelendi: yapay zekâ yalnız {len(ok)} haberi yazabildi ({n}. deneme)")
         else:
             from bot import publish
