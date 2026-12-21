@@ -69,7 +69,9 @@ def chip(draw, xy, label: str, color: str, size: int = 30) -> int:
     w = draw.textlength(label, font=f)
     pad = size * 0.55
     draw.rounded_rectangle((x, y, x + w + 2 * pad, y + size * 1.7), radius=10, fill=color)
-    draw.text((x + pad, y + size * 0.3), label, font=f, fill="#FFFFFF")
+    r, g, b = (int(color.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
+    ink = T["bg"] if r * 0.299 + g * 0.587 + b * 0.114 > 160 else "#FFFFFF"   # açık zeminde koyu yazı
+    draw.text((x + pad, y + size * 0.3), label, font=f, fill=ink)
     return int(x + w + 2 * pad)
 
 
@@ -114,7 +116,7 @@ def _paste_photo(img: Image.Image, photo: Image.Image, text_top: int) -> None:
 def news_card(story_id: str, category: str, headline: str, body: str, sources: list[str],
               breaking: bool = False, photo: Image.Image | None = None) -> list[str]:
     """Haberin tamamı tek görselde: başlık, hemen altında kısa detay. Fotoğraf varsa üst bölümü kaplar."""
-    color = T["category_colors"].get(category, T["accent"])
+    color = T["accent"] if breaking else T["category_colors"].get(category, T["text"])
     OUT.mkdir(exist_ok=True)
     img, d = base(W, H)
     gap = 80 if photo else 100                             # başlık ile detay arası (çizgi dahil)

@@ -38,14 +38,14 @@ theme:                     # kullanıcının tasarımı: koyu mürekkep lacivert
   text: "#F2F4F7"
   muted: "#9AA4B2"
   accent: "#E5262B"
-  category_colors:           # tek renk dili: her kategori aynı kırmızı
-    gundem: "#E5262B"
-    siyaset: "#E5262B"
-    ekonomi: "#E5262B"
-    deprem: "#E5262B"
-    dunya: "#E5262B"
-    magazin: "#E5262B"
-    spor: "#E5262B"
+  category_colors:           # kırmızı yalnızca son dakikada (accent); deprem sarı; gerisi beyaz
+    gundem: "#F2F4F7"
+    siyaset: "#F2F4F7"
+    ekonomi: "#F2F4F7"
+    deprem: "#FFC400"
+    dunya: "#F2F4F7"
+    magazin: "#F2F4F7"
+    spor: "#F2F4F7"
 
 tts:
   provider: azure

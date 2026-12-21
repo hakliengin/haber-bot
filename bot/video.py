@@ -25,7 +25,7 @@ def _ease(t: float) -> float:
 
 def _layers(seg: dict, idx: int, total: int) -> tuple[Image.Image, Image.Image]:
     """Sabit zemin + animasyonlu metin katmanı."""
-    color = T["category_colors"].get(seg.get("category", ""), T["accent"])
+    color = T["category_colors"].get(seg.get("category", ""), T["text"])
     bg = Image.new("RGB", (W, H), T["bg"])
     d = ImageDraw.Draw(bg)
     d.text((80, 130), SETTINGS["account_name"], font=font("Bold", 34), fill=T["muted"])
