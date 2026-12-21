@@ -59,8 +59,8 @@ def _layers(seg: dict, idx: int, total: int) -> tuple[Image.Image, Image.Image]:
     ld = ImageDraw.Draw(layer)
     ld.text((80, 130), SETTINGS["account_name"], font=font("Bold", 34), fill=T["muted"])
     if seg["kind"] == "item" and seg.get("num"):
-        ld.text((W - 80 - ld.textlength(f"{idx}/{total}", font=font("Bold", 34)), 130),
-                f"{idx}/{total}", font=font("Bold", 34), fill=T["muted"])
+        top = f"{seg['date']}  ·  {idx}/{total}" if seg.get("date") else f"{idx}/{total}"   # hangi gün olduğu belli olsun
+        ld.text((W - 80 - ld.textlength(top, font=font("Bold", 34)), 130), top, font=font("Bold", 34), fill=T["muted"])
     if seg["kind"] == "intro":
         ld.rectangle((80, 760, 200, 772), fill=T["accent"])
         f, lines = fit_text(ld, seg["title"], "Black", W - 160, 4, 110)
@@ -217,7 +217,7 @@ def daily_segments(items: list[dict]) -> list[dict]:
              "tts": f"{date}. Türkiye gündeminin özeti."}]
     for i, it in enumerate(items, 1):
         segs.append({"kind": "item", "num": i, "title": it["headline"], "category": it.get("category"),
-                     "tts": it["tts"], "photo": it.get("photo")})
+                     "tts": it["tts"], "photo": it.get("photo"), "date": date})
     segs.append({"kind": "outro", "title": "Dünün özeti bu kadar",
                  "sub": SETTINGS["account_name"], "tts": "Dünün özeti bu kadar."})
     return segs
