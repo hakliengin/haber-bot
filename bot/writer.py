@@ -120,9 +120,13 @@ def write_story(title: str, sources: list, taste: str = "") -> dict:
                   '"body": "görselde yazacak 1-2 kısa cümle, <=170 karakter", '
                   '"detail": "gönderi açıklaması: ne oldu, öncesi, sonrası, kimi nasıl etkiliyor; 5-10 cümle. Kaynaklarda bilgi azsa kısa tut, uydurma", '
                   '"tts": "seslendirme için 1-2 cümle", '
-                  '"subject": "fotoğraf için haberin ana konusu: tanınmış kişi, kurum ya da yerin Türkçe '
-                  'Vikipedi madde adı. Sıradan vatandaş, mağdur ya da şüpheli yazma; can kaybı, kaza ve afet haberinde '
-                  'yer adı yazma; emin değilsen boş bırak"}', 1200)
+                  '"subject": "fotoğraf için Türkçe Vikipedi madde adı. ÖNCE KİŞİ: haberde adı geçen ya da haberin '
+                  'doğrudan ilgili olduğu en tanınmış kişi (devlet başkanı, başbakan, bakan, parti lideri, vali, '
+                  'belediye başkanı, ünlü sanatçı, sporcu, teknik direktör, kulüp başkanı, iş insanı) varsa onun TAM '
+                  'adını yaz (Bakan Işıkhan -> Vedat Işıkhan, Trump -> Donald Trump, Erdoğan -> Recep Tayyip Erdoğan; '
+                  'ABD Senatosu Trump hakkında karar aldıysa -> Donald Trump). Böyle kişi yoksa kurum ya da yer. '
+                  'Sıradan vatandaş, mağdur ya da şüpheli yazma; can kaybı, kaza ve afet haberinde yer adı yazma; '
+                  'emin değilsen boş bırak"}', 1200)
     if raw:
         try:
             # Model bazen JSON'u listeye ya da ``` içine koyar, bazen sonuna fazladan metin ekler
