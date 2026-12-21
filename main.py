@@ -15,6 +15,7 @@ import json
 import os
 import sys
 import time
+from pathlib import Path
 
 from bot import design, photo, publish, video, writer
 from bot.core import SETTINGS, SOURCES, db
@@ -161,8 +162,15 @@ def process_queue() -> None:
                         ("approved" if dec == "onay" else "rejected", ref))
         con.commit()
         for row in con.execute("SELECT * FROM queue WHERE status='new'").fetchall():
-            if publish.ask_approval(row["ref"], row["caption"], json.loads(row["files"])):
-                con.execute("UPDATE queue SET status='waiting' WHERE ref=?", (row["ref"],))
+            files = json.loads(row["files"])
+            if not all(Path(f).exists() for f in files):     # önceki işten kalan, görseli silinmiş kayıt
+                con.execute("UPDATE queue SET status='expired' WHERE ref=?", (row["ref"],))
+                continue
+            try:
+                if publish.ask_approval(row["ref"], row["caption"], files):
+                    con.execute("UPDATE queue SET status='waiting' WHERE ref=?", (row["ref"],))
+            except Exception as e:  # noqa: BLE001
+                print(f"  ! onay isteği {row['ref']}: {e}")
         con.commit()
     ready = "approved" if approval else "new"
     for row in con.execute("SELECT * FROM queue WHERE status=? ORDER BY ts", (ready,)).fetchall():
