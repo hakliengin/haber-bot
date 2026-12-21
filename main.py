@@ -87,9 +87,27 @@ def cmd_watch_quakes() -> None:
         time.sleep(cfg["watch_seconds"])
 
 
+def taste_examples(n: int = 15) -> str:
+    """Kullanıcının son onayladığı ve reddettiği haber başlıkları: Gemini puanı onun zevkine göre ayarlasın."""
+    yes, no = [], []
+    for status, data in db().execute("""SELECT q.status, w.data FROM queue q JOIN written w ON w.story=q.ref
+            WHERE q.kind='carousel' AND q.status IN ('approved','posted','rejected') ORDER BY q.ts DESC LIMIT 200"""):
+        h = json.loads(data).get("headline", "")
+        lst = no if status == "rejected" else yes
+        if h and len(lst) < n:
+            lst.append(h)
+    if not (yes or no):
+        return ""
+    fmt = lambda xs: "\n".join(f"- {x}" for x in xs) or "- (yok)"  # noqa: E731
+    return ("Sayfa sahibinin zevki (son kararları). Puanı buna göre ayarla: onayladıklarına benzeyen habere "
+            "daha yüksek, reddettiklerine benzeyene daha düşük ver; büyük son dakika her zaman yüksek kalır.\n"
+            f"Onayladığı haberler:\n{fmt(yes)}\nReddettiği haberler:\n{fmt(no)}\n")
+
+
 def rank_new() -> None:
     """Yeni doğrulanmış haberleri Gemini'ye yazdırıp önem puanını sakla (her haber bir kez sorulur)."""
     cfg, con, now, asked = SETTINGS["publish"], db(), time.time(), 0
+    taste = None
     calls = lambda sec: con.execute("SELECT COUNT(*) FROM ai_calls WHERE ts>=?", (now - sec,)).fetchone()[0]  # noqa: E731
     for st in top_stories(hours=6, limit=60, only_new=True):
         if st["score"] < cfg["min_score"] or con.execute("SELECT 1 FROM written WHERE story=?", (st["id"],)).fetchone():
@@ -102,7 +120,9 @@ def rank_new() -> None:
             return
         asked += 1
         con.execute("INSERT INTO ai_calls VALUES(?)", (time.time(),)); con.commit()
-        w = writer.write_story(st["title"], sources_of(st["id"]))
+        if taste is None:
+            taste = taste_examples()
+        w = writer.write_story(st["title"], sources_of(st["id"]), taste)
         if w["worth"] is None:
             print("  - yapay zekâ cevap vermedi; sonraki çalışmada tekrar denenecek")
             return
