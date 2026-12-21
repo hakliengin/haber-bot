@@ -20,7 +20,7 @@ import requests
 
 from .core import ROOT
 
-IG = "https://graph.instagram.com/v21.0"
+IG = "https://graph.facebook.com/v21.0"   # sistem kullanıcısı anahtarı (süresiz) bu adresle çalışır
 
 
 # ---------- Medyayı herkese açık hale getir ----------
@@ -72,7 +72,7 @@ def _wait(cid: str, limit: int = 300) -> None:
 
 
 def post_carousel(urls: list[str], caption: str) -> str:
-    uid = os.environ["IG_USER_ID"]
+    uid = (os.environ.get("IG_USER_ID") or "17841459205872389")
     if len(urls) == 1:
         cid = _ig("POST", f"{uid}/media", image_url=urls[0], caption=caption)["id"]
     else:
@@ -83,7 +83,7 @@ def post_carousel(urls: list[str], caption: str) -> str:
 
 
 def post_reel(url: str, caption: str) -> str:
-    uid = os.environ["IG_USER_ID"]
+    uid = (os.environ.get("IG_USER_ID") or "17841459205872389")
     cid = _ig("POST", f"{uid}/media", media_type="REELS", video_url=url, caption=caption,
               share_to_feed="true")["id"]
     _wait(cid, 600)
