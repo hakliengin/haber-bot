@@ -357,7 +357,7 @@ def cmd_loop() -> None:
             except Exception as e:  # noqa: BLE001
                 print(f"  ! {name}: {type(e).__name__}: {e}", flush=True)
         now = datetime.now(TZ)
-        ref = f"daily{time.strftime('%Y%m%d')}"
+        ref = f"gunsonu{time.strftime('%Y%m%d')}"
         if SETTINGS["daily"].get("enabled", True) and now.hour >= SETTINGS["loop"]["daily_hour"] and not db().execute(
                 "SELECT 1 FROM queue WHERE ref=?", (ref,)).fetchone() and not db().execute(
                 "SELECT 1 FROM daily_tried WHERE day=?", (ref,)).fetchone():
@@ -416,7 +416,7 @@ def cmd_daily() -> None:
     groups = same_event_groups(cands)                      # aynı olayın farklı haberleri tek madde olur
     cands = [g[0] for g in groups]
     items = [(g[0]["title"], [src for s in g for src in sources_of(s["id"])]) for g in groups]
-    ref0 = f"daily{time.strftime('%Y%m%d')}"
+    ref0 = f"gunsonu{time.strftime('%Y%m%d')}"
     n = db().execute("SELECT COUNT(*) FROM daily_tried WHERE day LIKE ?", (ref0 + "_d%",)).fetchone()[0]   # erteleme sayısı
     # TEK yapay zekâ çağrısı; Gemini yarım saattir yazamıyorsa son denemede Claude yazar (yedek, kullanıcı 21.12)
     texts = writer.write_daily(items, claude=n >= 6) if items else []
@@ -461,7 +461,7 @@ def cmd_daily() -> None:
     credits = list(dict.fromkeys(t["credit"] for t in texts if t.get("credit")))
     if credits:                                            # Wikimedia CC BY lisans şartı: en sonda
         cap += "\n\n" + "\n".join(credits)
-    ref = f"daily{time.strftime('%Y%m%d')}"
+    ref = f"gunsonu{time.strftime('%Y%m%d')}"
     if db().execute("SELECT 1 FROM queue WHERE ref=?", (ref,)).fetchone():   # aynı gün yeniden yapıldıysa
         ref += time.strftime("_%H%M")
     no_ai = [i for i, t in enumerate(texts, 1) if t.get("ai") is False]
