@@ -32,8 +32,8 @@ daily:
 special:                   # 1-2 dakikalık özel Reels: sadece gerçekten büyük gelişmeler
   min_score: 92
   min_publishers: 5
-  max_per_day: 2
-  hour_local: 8            # her sabah 08:00 "Dün Türkiye'de neler oldu"
+  max_per_day: 0           # KAPALI (kullanıcı 21.12): bot kendiliğinden haber videosu yapmaz
+  hour_local: 8           # her sabah 08:00 "Dün Türkiye'de neler oldu"
 
 theme:                     # kullanıcının tasarımı: koyu mürekkep lacivert-siyah, kırmızı vurgu
   bg: "#0A0D14"
