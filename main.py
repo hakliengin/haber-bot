@@ -133,6 +133,34 @@ def rank_new() -> None:
         con.commit()
 
 
+def build_card(st, w: dict, names: list[str], urgent: bool, skip: int = 0) -> list[str]:
+    """Haber kartı. skip: kullanıcı "Fotoğrafı değiştir" dedikçe sıradaki aday fotoğrafa geçer."""
+    # Depremde yer adı turistik manzara getiriyor; acı haberde yakışmaz, düz zemin kullanılır
+    ph = None if st["category"] == "deprem" else photo.for_story(w, skip)
+    return design.news_card(st["id"], st["category"], w["headline"], w["body"], names,
+                            breaking=urgent, photo=ph and ph["image"])
+
+
+def change_photo(ref: str) -> None:
+    """Telegram'da /foto_<ref>: aynı haberi sıradaki fotoğrafla yeniden hazırlayıp yeniden onaya yollar.
+    Adaylar bitince kart fotoğrafsız gelir."""
+    con = db()
+    st = con.execute("""SELECT s.*, w.worth, w.data FROM stories s JOIN written w ON w.story=s.id
+                        WHERE s.id=?""", (ref,)).fetchone()
+    row = con.execute("SELECT status FROM queue WHERE ref=?", (ref,)).fetchone()
+    if not st or not row or row["status"] not in ("waiting", "new"):     # art arda basılırsa da çalışır
+        publish.notify(f"Fotoğraf değiştirilemedi: haber bulunamadı ya da artık onay beklemiyor ({ref}).")
+        return
+    w = json.loads(st["data"])
+    w["photo_skip"] = w.get("photo_skip", 0) + 1
+    files = build_card(st, w, [s["publisher"] for s in sources_of(ref)],
+                       st["worth"] >= SETTINGS["publish"]["urgent_worth"], w["photo_skip"])
+    con.execute("UPDATE written SET data=? WHERE story=?", (json.dumps(w, ensure_ascii=False), ref))
+    con.execute("UPDATE queue SET files=?, status='new' WHERE ref=?", (json.dumps(files), ref))   # yeniden onaya
+    con.commit()
+    print(f"  ~ fotoğraf değişti: {ref} ({w['photo_skip']}. aday)")
+
+
 def prepare_instant() -> None:
     """Sırada bekleyenlerden en önemlisini hazırla."""
     cfg, con = SETTINGS["publish"], db()
@@ -151,10 +179,7 @@ def prepare_instant() -> None:
         if already_covered(st["title"]):
             mark(st["id"], "skipped"); continue
         w, names = json.loads(st["data"]), [s["publisher"] for s in sources_of(st["id"])]
-        # Depremde yer adı turistik manzara getiriyor; acı haberde yakışmaz, düz zemin kullanılır
-        ph = None if st["category"] == "deprem" else photo.for_story(w)
-        files = design.news_card(st["id"], st["category"], w["headline"], w["body"], names,
-                                 breaking=urgent, photo=ph and ph["image"])
+        files = build_card(st, w, names, urgent)
         cap = caption(w["headline"], w["detail"], names, st["category"])
         enqueue(st["id"], "carousel", cap, files)
         mark(st["id"], "queued")
@@ -182,6 +207,12 @@ def process_queue() -> None:
     approval = SETTINGS["publish"]["approval_mode"]
     if approval:
         for ref, dec in publish.read_decisions().items():
+            if dec == "foto":
+                try:
+                    change_photo(ref)
+                except Exception as e:  # noqa: BLE001
+                    print(f"  ! fotoğraf değiştirme {ref}: {type(e).__name__}: {e}")
+                continue
             con.execute("UPDATE queue SET status=? WHERE ref=? AND status='waiting'",
                         ("approved" if dec == "onay" else "rejected", ref))
         con.commit()
@@ -253,7 +284,14 @@ def cmd_loop() -> None:
                 cmd_special()
             except Exception as e:  # noqa: BLE001
                 print(f"  ! özel Reels: {type(e).__name__}: {e}", flush=True)
-        time.sleep(max(10, SETTINGS["loop"].get("scan_seconds", 300) - (time.time() - start)))
+        # Tarama 5 dakikada bir; Telegram kararları (onay, red, fotoğraf değiştir) 20 saniyede bir okunur
+        wake = start + SETTINGS["loop"].get("scan_seconds", 300)
+        while time.time() < wake - 5:
+            time.sleep(min(20, max(1, wake - time.time())))
+            try:
+                process_queue()
+            except Exception as e:  # noqa: BLE001
+                print(f"  ! kuyruk: {type(e).__name__}: {e}", flush=True)
 
 
 def same_event_groups(stories) -> list[list]:
