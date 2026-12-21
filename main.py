@@ -19,7 +19,7 @@ from pathlib import Path
 
 from bot import design, photo, publish, video, writer
 from bot.core import SETTINGS, SOURCES, db
-from bot.scan import already_covered, run_scan, sources_of, stale_event, top_stories
+from bot.scan import already_covered, routine_price, run_scan, sources_of, stale_event, top_stories
 
 HASHTAGS = {"gundem": "#gündem #sondakika #haber", "siyaset": "#siyaset #gündem #haber",
             "ekonomi": "#ekonomi #dolar #haber", "deprem": "#deprem #afad #sondakika",
@@ -133,6 +133,9 @@ def rank_new() -> None:
     for st in pool:
         if st["score"] < cfg["min_score"] or con.execute("SELECT 1 FROM written WHERE story=?", (st["id"],)).fetchone():
             continue
+        if routine_price(st["title"]):                    # rutin altın/döviz/borsa fiyatı (kullanıcı 21.12)
+            print(f"  - rutin piyasa fiyatı, atlandı: {st['title'][:70]}")
+            mark(st["id"], "skipped"); continue
         if already_covered(st["title"]):
             print(f"  - daha önce gelen olayla aynı, atlandı: {st['title'][:70]}")
             mark(st["id"], "skipped"); continue
