@@ -400,7 +400,10 @@ def same_event_groups(stories) -> list[list]:
 def cmd_daily() -> None:
     from bot import tts
     cfg = SETTINGS["daily"]
-    cands = [s for s in top_stories(hours=26, limit=cfg["candidates"])
+    from datetime import datetime
+    from bot.design import TZ
+    now = datetime.now(TZ)                                 # gün sonu: bugün 00:00'dan beri (en az 8 saat)
+    cands = [s for s in top_stories(hours=max(8, now.hour + now.minute / 60), limit=cfg["candidates"])
              if s["score"] >= cfg["min_score"] and s["publishers"] >= cfg["min_publishers"]]
     groups = same_event_groups(cands)                      # aynı olayın farklı haberleri tek madde olur
     cands = [g[0] for g in groups]
@@ -429,8 +432,8 @@ def cmd_daily() -> None:
         return
     texts = ok
     texts = sorted((t for t in texts if worth_ok(t)), key=lambda t: -(t.get("worth") or 0))[:cfg["max_items"]]
-    limit = cfg.get("max_seconds", 115)                    # video en fazla ~2 dakika: en önemsizden kırp
-    while len(texts) > cfg["min_items"] and 10 + sum(len(t["tts"]) / 14 + 1.2 for t in texts) > limit:
+    limit = cfg.get("max_seconds", 115)                    # en önemsizden kırp
+    while len(texts) > cfg["min_items"] and 8 + sum(len(t["tts"]) / 15 + 0.8 for t in texts) > limit:
         texts.pop()
     if len(texts) < cfg["min_items"]:
         print(f"Günlük özet yapılmadı: sadece {len(texts)} değerli haber var."); return
@@ -445,7 +448,7 @@ def cmd_daily() -> None:
     if not tts.ready():
         print("Günlük özet yapılmadı: Azure ses anahtarı GitHub'a eklenmemiş."); return
     path, chars = video.render(segs, f"daily_{time.strftime('%Y%m%d')}")
-    cap = "Dün Türkiye'de neler oldu?\n\n" + "\n".join(
+    cap = "Bugün Türkiye'de neler oldu? Günün özeti 👇\n\n" + "\n".join(
         f"{i}. {t['headline']}" for i, t in enumerate(texts, 1))
     credits = list(dict.fromkeys(t["credit"] for t in texts if t.get("credit")))
     if credits:                                            # Wikimedia CC BY lisans şartı: en sonda
