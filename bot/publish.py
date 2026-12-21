@@ -112,7 +112,8 @@ def ask_approval(ref: str, caption: str, paths: list[str]) -> bool:
             _tg(kind, data={"chat_id": chat}, files={"video" if kind == "sendVideo" else "photo": fh})
     no_photo = ref.startswith("q") or (paths and paths[0].endswith(".mp4"))   # deprem kartı ve video
     # Komutlar arasında boş satır: yanlışlıkla yanındakine dokunulmasın (kullanıcı 21.12)
-    foto = "" if no_photo else f"\n\nFotoğrafı değiştir: /foto_{ref}"
+    foto = "" if no_photo else (f"\n\nFotoğrafı değiştir: /foto_{ref}"
+                                f"\n\nAçıklamalı video yap: /video_{ref}")
     _tg("sendMessage", data={"chat_id": chat,
                              "text": f"{caption[:3000]}\n\nOnayla: /onay_{ref}\n\nReddet: /red_{ref}{foto}"})
     return True
@@ -133,7 +134,7 @@ def notify(text: str, paths: list[str] | None = None) -> None:
 
 
 def read_decisions() -> dict[str, str]:
-    """Telegram'dan gelen /onay, /red, /foto komutlarını oku -> {ref: 'onay'|'red'|'foto'}"""
+    """Telegram'dan gelen /onay, /red, /foto, /video komutlarını oku -> {ref: 'onay'|'red'|'foto'|'video'}"""
     res = _tg("getUpdates", data={"timeout": 0})
     out, last = {}, None
     chat = str(os.environ.get("TELEGRAM_CHAT_ID", ""))
@@ -144,8 +145,10 @@ def read_decisions() -> dict[str, str]:
             continue  # yalnızca senin sohbetinden gelen komutlar geçerli
         text = (m.get("text") or "").strip().split("@")[0]      # "/onay_abc@botadi" -> "/onay_abc"
         parts = text.replace("_", " ", 1).split()               # tıklanan "/onay_abc" ya da yazılan "/onay abc"
-        if len(parts) == 2 and parts[0] in ("/onay", "/red", "/foto"):
+        if len(parts) == 2 and parts[0] in ("/onay", "/red", "/foto", "/video"):
             out[parts[1]] = parts[0][1:]
+        elif len(parts) >= 2 and parts[0] == "/duzelt":                  # "/duzelt_vX not metni"
+            out[parts[1]] = "duzelt:" + " ".join(parts[2:])
     if last is not None:
         _tg("getUpdates", data={"offset": last + 1, "timeout": 0})
     return out
