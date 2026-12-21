@@ -290,12 +290,12 @@ def _ahash(img: Image.Image) -> int:
 
 
 def candidates(w: dict, links: list[str] | None = None):
-    """Sırayla: haberi yazan sitelerin kendi fotoğrafları -> tanınmış kişinin büyük Vikipedi fotoğrafı.
+    """Yalnız tanınmış kişinin/yerin Vikipedi (özgür lisanslı) fotoğrafı.
     Aynı fotoğrafın farklı sitelerdeki kopyası bir kez sayılır. Uygun görsel yoksa fotoğrafsız kart.
     Telegram'da "Fotoğrafı değiştir" her basışta bir sonrakine geçer."""
     subject = (w.get("subject") or "").strip()
-    steps = [("haber", lambda: _article_images(links or [])),
-             ("Vikipedi", lambda: _wiki_images(subject) if subject else ())]
+    # Haber sitelerinin kendi görselleri KULLANILMAZ (kullanıcı 21.12): üzerinde site adı/filigran çıkıyor
+    steps = [("Vikipedi", lambda: _wiki_images(subject) if subject else ())]
     hashes = []
     for label, make in steps:
         try:
