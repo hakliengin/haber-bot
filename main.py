@@ -182,6 +182,39 @@ def cmd_run() -> None:
     process_queue()
 
 
+def cmd_loop() -> None:
+    """GitHub'ın 5 dakikalık zamanlayıcısı güvenilmez (gecikiyor, atlıyor). Bu yüzden tek bir iş ~5,5 saat
+    açık kalır: 5 dakikada bir tarar, sabah 08:00'den sonra günün özetini, 2 saatte bir özel Reels'i yapar."""
+    from datetime import datetime
+    from bot.design import TZ
+    end = time.time() + SETTINGS["loop"]["minutes"] * 60
+    last_special = 0.0
+    while time.time() < end:
+        start = time.time()
+        for name, fn in [("tarama", cmd_run)]:
+            try:
+                fn()
+            except Exception as e:  # noqa: BLE001
+                print(f"  ! {name}: {type(e).__name__}: {e}", flush=True)
+        now = datetime.now(TZ)
+        ref = f"daily{time.strftime('%Y%m%d')}"
+        if now.hour >= SETTINGS["loop"]["daily_hour"] and not db().execute(
+                "SELECT 1 FROM queue WHERE ref=?", (ref,)).fetchone() and not db().execute(
+                "SELECT 1 FROM daily_tried WHERE day=?", (ref,)).fetchone():
+            db().execute("INSERT INTO daily_tried VALUES(?)", (ref,)).connection.commit()   # günde bir kez dene
+            try:
+                cmd_daily()
+            except Exception as e:  # noqa: BLE001
+                print(f"  ! günlük özet: {type(e).__name__}: {e}", flush=True)
+        if time.time() - last_special >= 2 * 3600:
+            last_special = time.time()
+            try:
+                cmd_special()
+            except Exception as e:  # noqa: BLE001
+                print(f"  ! özel Reels: {type(e).__name__}: {e}", flush=True)
+        time.sleep(max(10, 300 - (time.time() - start)))
+
+
 def cmd_daily() -> None:
     from bot import tts
     cfg = SETTINGS["daily"]
@@ -337,7 +370,7 @@ def cmd_demo() -> None:
 if __name__ == "__main__":
     cmds = {"run": cmd_run, "daily": cmd_daily, "special": cmd_special, "top": cmd_top,
             "demo": cmd_demo, "check-sources": cmd_check_sources, "check-ai": cmd_check_ai,
-            "preview": cmd_preview, "watch-quakes": cmd_watch_quakes, "telegram-id": cmd_telegram_id, "test-card": cmd_test_card, "check-tts": cmd_check_tts}
+            "preview": cmd_preview, "watch-quakes": cmd_watch_quakes, "telegram-id": cmd_telegram_id, "test-card": cmd_test_card, "check-tts": cmd_check_tts, "loop": cmd_loop}
     c = sys.argv[1] if len(sys.argv) > 1 else "run"
     if c not in cmds:
         print(__doc__); sys.exit(1)

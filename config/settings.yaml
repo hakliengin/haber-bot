@@ -51,7 +51,6 @@ theme:                     # kullanıcının tasarımı: koyu mürekkep lacivert
 tts:
   provider: gemini           # gemini (aynı API anahtarı) ya da azure; gemini olmazsa Azure'a düşer
   gemini_voice: "Charon"     # bilgilendirici erkek ses; alternatif: Kore, Orus, Puck
-  gemini_style: "Bunu Türkçe, sakin, net ve tarafsız bir haber spikeri tonuyla oku; yalnızca aşağıdaki metni seslendir:"
   voice: "tr-TR-AhmetNeural"   # Azure sesi; alternatif: tr-TR-EmelNeural
   rate: "+8%"
   monthly_char_budget: 480000  # ücretsiz 500 bin; güvenlik payı
@@ -61,3 +60,7 @@ llm:
   provider: gemini
   model: "gemini-3.5-flash-lite"   # ücretsiz katmanda var (gemini-2.0-flash 1 Haziran 2026'da kapandı)
   fallback_models: ["gemini-3.1-flash-lite", "gemini-3.6-flash"]   # ilk model yoğunsa sırayla denenir (ücretsiz katman)
+
+loop:                       # tek uzun iş: GitHub zamanlayıcısına bağımlılığı azaltır
+  minutes: 330             # ~5,5 saat; iş sınırı 6 saat
+  daily_hour: 8            # bu saatten sonra günün özeti (TR saati)

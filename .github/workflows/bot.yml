@@ -2,16 +2,17 @@ name: haber-bot
 
 on:
   schedule:
-    - cron: "*/5 * * * *"     # tarama (GitHub bazen birkaç dakika geciktirir)
-    - cron: "0 5 * * *"       # 05:00 UTC = 08:00 TR -> günlük özet
-    - cron: "17 */2 * * *"    # 2 saatte bir özel Reels kontrolü
+    - cron: "*/20 * * * *"    # çalışan döngü yoksa yenisini başlatır (döngü ~5,5 saat sürer)
   workflow_dispatch:
     inputs:
       cmd:
-        description: "run | daily | special | top | preview | telegram-id | test-card | check-tts"
-        default: "run"
+        description: "loop | run | daily | special | top | preview | telegram-id | test-card | check-tts"
+        default: "loop"
 
-concurrency: { group: haber-bot, cancel-in-progress: false }   # aynı anda tek çalışma
+# Döngü tek olsun; elle başlatılan deneme komutları döngüyü beklemesin
+concurrency:
+  group: ${{ (github.event_name == 'schedule' || github.event.inputs.cmd == 'loop') && 'haber-bot' || format('elle-{0}', github.run_id) }}
+  cancel-in-progress: false
 
 permissions:
   contents: write              # medyayı 'media' dalına koymak için
@@ -19,7 +20,7 @@ permissions:
 jobs:
   bot:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 350
     env:
       IG_USER_ID: ${{ secrets.IG_USER_ID }}
       IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
@@ -43,14 +44,7 @@ jobs:
         id: c
         run: |
           C="${{ github.event.inputs.cmd }}"
-          if [ -z "$C" ]; then
-            case "${{ github.event.schedule }}" in
-              "0 5 * * *") C=daily ;;
-              "17 */2 * * *") C=special ;;
-              *) C=run ;;
-            esac
-          fi
-          echo "cmd=$C" >> "$GITHUB_OUTPUT"
+          echo "cmd=${C:-loop}" >> "$GITHUB_OUTPUT"
 
       - if: steps.c.outputs.cmd != 'run' && steps.c.outputs.cmd != 'telegram-id'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg

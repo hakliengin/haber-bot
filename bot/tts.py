@@ -51,7 +51,8 @@ def _gemini_tts(text: str, out: Path) -> bool:
     if not key:
         return False
     cfg = SETTINGS["tts"]
-    body = {"contents": [{"parts": [{"text": f"{cfg['gemini_style']}\n\n{text}"}]}],
+    # Yalnızca okunacak metin gider: talimat eklenirse Gemini onu da sesli okuyor
+    body = {"contents": [{"parts": [{"text": text}]}],
             "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {
                 "prebuiltVoiceConfig": {"voiceName": cfg["gemini_voice"]}}}}}
     for attempt in range(2):
