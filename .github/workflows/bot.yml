@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       cmd:
-        description: "run | daily | special | top | preview | telegram-id"
+        description: "run | daily | special | top | preview | telegram-id | test-card"
         default: "run"
 
 concurrency: { group: haber-bot, cancel-in-progress: false }   # aynı anda tek çalışma

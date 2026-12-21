@@ -32,20 +32,20 @@ special:                   # 1-2 dakikalık özel Reels: sadece gerçekten büy�
   max_per_day: 2
   hour_local: 8            # her sabah 08:00 "Dün Türkiye'de neler oldu"
 
-theme:
-  bg: "#0E1116"
-  panel: "#161B22"
+theme:                     # kullanıcının tasarımı: koyu mürekkep lacivert-siyah, kırmızı vurgu
+  bg: "#0A0D14"
+  panel: "#1C2230"
   text: "#F2F4F7"
   muted: "#9AA4B2"
-  accent: "#E63946"        # son dakika kırmızısı
-  category_colors:
-    gundem: "#E63946"
-    siyaset: "#3A86FF"
-    ekonomi: "#2A9D8F"
-    deprem: "#F4A261"
-    dunya: "#8338EC"
-    magazin: "#FF006E"
-    spor: "#06D6A0"
+  accent: "#E5262B"
+  category_colors:           # tek renk dili: her kategori aynı kırmızı
+    gundem: "#E5262B"
+    siyaset: "#E5262B"
+    ekonomi: "#E5262B"
+    deprem: "#E5262B"
+    dunya: "#E5262B"
+    magazin: "#E5262B"
+    spor: "#E5262B"
 
 tts:
   provider: azure

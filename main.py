@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 
@@ -281,6 +282,16 @@ def cmd_telegram_id() -> None:
     print(f"{len(chats)} sohbete numara gönderildi" if chats else "Önce Telegram'da bota bir mesaj at, sonra tekrar çalıştır.")
 
 
+def cmd_test_card() -> None:
+    """Örnek haber ve deprem kartını Telegram'a yollar; Instagram'a bir şey paylaşmaz."""
+    news = design.news_card("deneme", "ekonomi", "Asgari ücret net 28.075 lira oldu",
+                            "Yeni tutar 1 Ocak'tan itibaren geçerli olacak. Artış oranı yüzde 27.", ["AA"])
+    quake = design.quake_card("deneme", 4.8, "Akdeniz (Antalya açıkları)", 9.2, time.time())
+    publish.notify("Deneme haber kartı (örnek metin, gerçek haber değil)", news)
+    publish.notify("Deneme deprem kartı (örnek, gerçek deprem değil)", quake)
+    print("kartlar gönderildi" if os.environ.get("TELEGRAM_CHAT_ID") else "Telegram ayarlı değil")
+
+
 def cmd_demo() -> None:
     """İnternetsiz tasarım denemesi."""
     print(design.news_card("demo", "ekonomi", "Merkez Bankası politika faizini yüzde 2,5 puan indirdi",
@@ -304,7 +315,7 @@ def cmd_demo() -> None:
 if __name__ == "__main__":
     cmds = {"run": cmd_run, "daily": cmd_daily, "special": cmd_special, "top": cmd_top,
             "demo": cmd_demo, "check-sources": cmd_check_sources, "check-ai": cmd_check_ai,
-            "preview": cmd_preview, "watch-quakes": cmd_watch_quakes, "telegram-id": cmd_telegram_id}
+            "preview": cmd_preview, "watch-quakes": cmd_watch_quakes, "telegram-id": cmd_telegram_id, "test-card": cmd_test_card}
     c = sys.argv[1] if len(sys.argv) > 1 else "run"
     if c not in cmds:
         print(__doc__); sys.exit(1)
