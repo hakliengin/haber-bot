@@ -111,7 +111,7 @@ def ask_approval(ref: str, caption: str, paths: list[str]) -> bool:
         with open(p, "rb") as fh:
             _tg(kind, data={"chat_id": chat}, files={"video" if kind == "sendVideo" else "photo": fh})
     _tg("sendMessage", data={"chat_id": chat,
-                             "text": f"{caption[:3000]}\n\nOnay: /onay {ref}\nReddet: /red {ref}"})
+                             "text": f"{caption[:3000]}\n\nOnayla: /onay_{ref}\nReddet: /red_{ref}"})
     return True
 
 
@@ -136,7 +136,8 @@ def read_decisions() -> dict[str, str]:
         m = u.get("message") or {}
         if str(m.get("chat", {}).get("id")) != chat:
             continue  # yalnızca senin sohbetinden gelen komutlar geçerli
-        parts = (m.get("text") or "").split()
+        text = (m.get("text") or "").strip().split("@")[0]      # "/onay_abc@botadi" -> "/onay_abc"
+        parts = text.replace("_", " ", 1).split()               # tıklanan "/onay_abc" ya da yazılan "/onay abc"
         if len(parts) == 2 and parts[0] in ("/onay", "/red"):
             out[parts[1]] = parts[0][1:]
     if last is not None:
