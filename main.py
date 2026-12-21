@@ -130,6 +130,7 @@ def rank_new() -> None:
         if st["score"] < cfg["min_score"] or con.execute("SELECT 1 FROM written WHERE story=?", (st["id"],)).fetchone():
             continue
         if already_covered(st["title"]):
+            print(f"  - daha önce gelen olayla aynı, atlandı: {st['title'][:70]}")
             mark(st["id"], "skipped"); continue
         if stale_event(st["title"]):                       # dünkü olayın bugünkü tekrarı (Gemini'ye sorulmaz)
             print(f"  - bayat olay, atlandı: {st['title'][:70]}")
@@ -309,8 +310,7 @@ def process_queue() -> None:
             wr = con.execute("SELECT worth FROM written WHERE story=?", (row["ref"],)).fetchone()
             note = ""
             if wr and wr[0] is not None:
-                auto = wr[0] >= SETTINGS["publish"]["min_worth"]
-                note = f"Puan {wr[0]}/10: otomatik olsa {'paylaşırdım' if auto else 'paylaşmazdım'}.\n\n"
+                note = f"Yapay zekâ puanı {wr[0]}/10 (karar senin).\n\n"
             try:
                 if publish.ask_approval(row["ref"], note + row["caption"], files):
                     con.execute("UPDATE queue SET status='waiting' WHERE ref=?", (row["ref"],))
