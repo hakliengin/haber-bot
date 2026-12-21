@@ -87,9 +87,13 @@ def find_scene(keywords: str | None) -> dict | None:
     try:
         s = _search(f"{keywords} filetype:bitmap", 20)
         s.sort(key=lambda p: p.get("index", 0))              # arama sırası = konuya yakınlık
+        # Commons araması alakasız sonuç da getirir (kozmetik -> motor fotoğrafı): dosya adında aranan
+        # kelimelerden en az biri geçmeli; yanlış görsel, görselsiz karttan kötüdür
+        words = [k for k in re.findall(r"\w+", keywords.casefold()) if len(k) >= 4]
         names = [p["title"].removeprefix("File:") for p in s
                  if p.get("imageinfo") and p["imageinfo"][0].get("width", 0) >= MIN_W
-                 and p["imageinfo"][0].get("height", 0) >= MIN_SIDE and not SKIP.search(p["title"])]
+                 and p["imageinfo"][0].get("height", 0) >= MIN_SIDE and not SKIP.search(p["title"])
+                 and any(k[:-1] in p["title"].casefold() for k in words)]
         return _pick(names[:8])
     except Exception as e:  # noqa: BLE001
         print(f"  ! konu görseli ({keywords}): {type(e).__name__}: {e}")
