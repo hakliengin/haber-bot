@@ -19,7 +19,7 @@ from pathlib import Path
 
 from bot import design, photo, publish, video, writer
 from bot.core import SETTINGS, SOURCES, db
-from bot.scan import already_covered, run_scan, sources_of, top_stories
+from bot.scan import already_covered, run_scan, sources_of, stale_event, top_stories
 
 HASHTAGS = {"gundem": "#gündem #sondakika #haber", "siyaset": "#siyaset #gündem #haber",
             "ekonomi": "#ekonomi #dolar #haber", "deprem": "#deprem #afad #sondakika",
@@ -113,6 +113,9 @@ def rank_new() -> None:
         if st["score"] < cfg["min_score"] or con.execute("SELECT 1 FROM written WHERE story=?", (st["id"],)).fetchone():
             continue
         if already_covered(st["title"]):
+            mark(st["id"], "skipped"); continue
+        if stale_event(st["title"]):                       # dünkü olayın bugünkü tekrarı (Gemini'ye sorulmaz)
+            print(f"  - bayat olay, atlandı: {st['title'][:70]}")
             mark(st["id"], "skipped"); continue
         # Ücretsiz Gemini limitini güne yay; çok önemli görünen haber saatlik sınırı beklemez
         if asked >= cfg["max_ai_per_run"] or calls(86400) >= cfg["max_ai_per_day"] or \
