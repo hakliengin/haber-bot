@@ -159,9 +159,10 @@ def build_card(st, w: dict, names: list[str], urgent: bool, skip: int = 0) -> tu
     """Haber kartı ve açıklama. skip: kullanıcı "Fotoğrafı değiştir" dedikçe sıradaki aday fotoğrafa geçer.
     Wikimedia CC BY fotoğrafında fotoğrafçı ve lisans açıklamanın en sonuna eklenir (lisans şartı)."""
     # Depremde yer adı turistik manzara getiriyor; acı haberde yakışmaz, düz zemin kullanılır
-    ph = None if st["category"] == "deprem" else photo.for_story(w, skip)
+    links = [r["link"] for r in sources_of(st["id"]) if r["link"]]
+    ph = None if st["category"] == "deprem" else photo.for_story(w, skip, links)
     files = design.news_card(st["id"], st["category"], w["headline"], w["body"], names,
-                             breaking=urgent, photo=ph and ph["image"])
+                             breaking=urgent, photo=ph and ph["image"], photo2=ph and ph["image2"])
     cap = caption(w["headline"], w["detail"], names, st["category"])
     if ph and ph.get("credit"):
         cap += f"\n\n{ph['credit']}"
