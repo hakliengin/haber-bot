@@ -274,6 +274,21 @@ def sources_of(story_id: str) -> list:
                         (story_id,)).fetchall()
 
 
+def stale_event(title: str, max_age_h: float = 10) -> bool:
+    """Olay aslında eski mi? Siteler dünkü haberi bugün yeniden yazınca (ör. akaryakıt zammı) son 8 saatlik
+    gruplamada 'yeni' görünür. Son 36 saatte aynı olayı anlatan ve max_age_h'den eski bir yazı varsa,
+    yeni bir gelişme değilse bayat sayılır."""
+    k = _keywords(normalize_title(title))
+    now = time.time()
+    for r in db().execute("SELECT title FROM articles WHERE published>=? AND published<?",
+                          (now - 36 * 3600, now - max_age_h * 3600)):
+        kr = _keywords(normalize_title(r["title"]))
+        common = len(k & kr)
+        if common >= 3 and common >= 0.5 * min(len(k), len(kr)) and not new_development(title, [r["title"]]):
+            return True
+    return False
+
+
 def already_covered(title: str, hours: float = 24) -> bool:
     """Son X saatte kuyruğa alınmış/paylaşılmış bir olayla aynı mı? (tekrar paylaşımı önler)"""
     k = _keywords(normalize_title(title))
