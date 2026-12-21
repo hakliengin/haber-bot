@@ -100,18 +100,8 @@ def _tg(method: str, **kw):
     return r.json()
 
 
-def notify(text: str) -> None:
-    """Kullanıcıya Telegram'dan kısa bilgi (ör. özet yapay zekâsız hazırlandı)."""
-    chat = os.environ.get("TELEGRAM_CHAT_ID")
-    if chat:
-        try:
-            _tg("sendMessage", data={"chat_id": chat, "text": text})
-        except Exception as e:  # noqa: BLE001
-            print(f"  ! Telegram bilgi mesajı gitmedi: {e}")
-
-
 def ask_approval(ref: str, caption: str, paths: list[str]) -> bool:
-    """Önizlemeyi Telegram'a yollar. Cevap: /onay <ref>  veya  /red <ref>"""
+    """Önizlemeyi Telegram'a yollar. Cevap: /onay <ref>, /red <ref>, haber kartında /foto <ref>"""
     chat = os.environ.get("TELEGRAM_CHAT_ID")
     if not chat:
         print("  (Telegram ayarlı değil, onay isteği gönderilemedi)")
@@ -120,24 +110,29 @@ def ask_approval(ref: str, caption: str, paths: list[str]) -> bool:
         kind = "sendVideo" if p.endswith(".mp4") else "sendPhoto"
         with open(p, "rb") as fh:
             _tg(kind, data={"chat_id": chat}, files={"video" if kind == "sendVideo" else "photo": fh})
+    no_photo = ref.startswith("q") or (paths and paths[0].endswith(".mp4"))   # deprem kartı ve video
+    foto = "" if no_photo else f"\nFotoğrafı değiştir: /foto_{ref}"
     _tg("sendMessage", data={"chat_id": chat,
-                             "text": f"{caption[:3000]}\n\nOnayla: /onay_{ref}\nReddet: /red_{ref}"})
+                             "text": f"{caption[:3000]}\n\nOnayla: /onay_{ref}\nReddet: /red_{ref}{foto}"})
     return True
 
 
-def notify(text: str, paths: list[str]) -> None:
-    """Telegram'a bilgi amaçlı görsel ve metin yollar (onay istemez)."""
+def notify(text: str, paths: list[str] | None = None) -> None:
+    """Telegram'a bilgi amaçlı metin (ve varsa görsel) yollar; onay istemez, hata işi durdurmaz."""
     chat = os.environ.get("TELEGRAM_CHAT_ID")
     if not chat:
         return
-    for p in paths[:1]:
-        with open(p, "rb") as fh:
-            _tg("sendPhoto", data={"chat_id": chat}, files={"photo": fh})
-    _tg("sendMessage", data={"chat_id": chat, "text": text[:3000]})
+    try:
+        for p in (paths or [])[:1]:
+            with open(p, "rb") as fh:
+                _tg("sendPhoto", data={"chat_id": chat}, files={"photo": fh})
+        _tg("sendMessage", data={"chat_id": chat, "text": text[:3000]})
+    except Exception as e:  # noqa: BLE001
+        print(f"  ! Telegram bilgi mesajı gitmedi: {e}")
 
 
 def read_decisions() -> dict[str, str]:
-    """Telegram'dan gelen /onay ve /red komutlarını oku -> {ref: 'onay'|'red'}"""
+    """Telegram'dan gelen /onay, /red, /foto komutlarını oku -> {ref: 'onay'|'red'|'foto'}"""
     res = _tg("getUpdates", data={"timeout": 0})
     out, last = {}, None
     chat = str(os.environ.get("TELEGRAM_CHAT_ID", ""))
@@ -148,7 +143,7 @@ def read_decisions() -> dict[str, str]:
             continue  # yalnızca senin sohbetinden gelen komutlar geçerli
         text = (m.get("text") or "").strip().split("@")[0]      # "/onay_abc@botadi" -> "/onay_abc"
         parts = text.replace("_", " ", 1).split()               # tıklanan "/onay_abc" ya da yazılan "/onay abc"
-        if len(parts) == 2 and parts[0] in ("/onay", "/red"):
+        if len(parts) == 2 and parts[0] in ("/onay", "/red", "/foto"):
             out[parts[1]] = parts[0][1:]
     if last is not None:
         _tg("getUpdates", data={"offset": last + 1, "timeout": 0})
