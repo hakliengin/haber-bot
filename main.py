@@ -107,7 +107,8 @@ def taste_examples(n: int = 15) -> str:
     """Kullanıcının son onayladığı ve reddettiği haber başlıkları: Gemini puanı onun zevkine göre ayarlasın."""
     yes, no = [], []
     for status, data in db().execute("""SELECT q.status, w.data FROM queue q JOIN written w ON w.story=q.ref
-            WHERE q.kind='carousel' AND q.status IN ('approved','posted','rejected') ORDER BY q.ts DESC LIMIT 200"""):
+            WHERE q.kind='carousel' AND q.status IN ('approved','posted','rejected') AND q.ts >= ?
+            ORDER BY q.ts DESC LIMIT 200""", (SETTINGS["publish"].get("taste_since", 0),)):
         h = json.loads(data).get("headline", "")
         lst = no if status == "rejected" else yes
         if h and len(lst) < n:
