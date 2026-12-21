@@ -152,7 +152,7 @@ def prepare_instant() -> None:
             mark(st["id"], "skipped"); continue
         w, names = json.loads(st["data"]), [s["publisher"] for s in sources_of(st["id"])]
         # Depremde yer adı turistik manzara getiriyor; acı haberde yakışmaz, düz zemin kullanılır
-        ph = None if st["category"] == "deprem" else photo.find(w.get("subject"))
+        ph = None if st["category"] == "deprem" else photo.for_story(w)
         files = design.news_card(st["id"], st["category"], w["headline"], w["body"], names,
                                  breaking=urgent, photo=ph and ph["image"])
         cap = caption(w["headline"], w["detail"], names, st["category"])
@@ -294,7 +294,7 @@ def cmd_daily() -> None:
     if len(texts) < cfg["min_items"]:
         print(f"Günlük özet yapılmadı: sadece {len(texts)} değerli haber var."); return
     for t in texts:                                        # her habere serbest lisanslı fotoğraf (varsa)
-        ph = None if t.get("category") == "deprem" else photo.find(t.get("subject"))
+        ph = None if t.get("category") == "deprem" else photo.for_story(t)
         if ph:
             t["photo"] = ph["image"]
     segs = video.daily_segments(texts)
