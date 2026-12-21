@@ -406,8 +406,9 @@ def cmd_daily() -> None:
     cands = [g[0] for g in groups]
     items = [(g[0]["title"], [src for s in g for src in sources_of(s["id"])]) for g in groups]
     texts = writer.write_daily(items) if items else []     # TEK yapay zekâ çağrısı (+ değer puanları)
-    for t, s in zip(texts, cands):
+    for t, s, (_, srcs) in zip(texts, cands, items):
         t["category"] = s["category"]
+        t["links"] = [r["link"] for r in srcs if r["link"]]
     texts = [t for t in texts if not t.get("same_as")]     # Gemini "bu, önceki maddeyle aynı olay" dediyse at
     texts = sorted((t for t in texts if worth_ok(t)), key=lambda t: -(t.get("worth") or 0))[:cfg["max_items"]]
     limit = cfg.get("max_seconds", 115)                    # video en fazla ~2 dakika: en önemsizden kırp
@@ -415,8 +416,8 @@ def cmd_daily() -> None:
         texts.pop()
     if len(texts) < cfg["min_items"]:
         print(f"Günlük özet yapılmadı: sadece {len(texts)} değerli haber var."); return
-    for t in texts:                                        # her habere serbest lisanslı fotoğraf (varsa)
-        ph = None if t.get("category") == "deprem" else photo.for_story(t)
+    for t in texts:                                        # her habere kendi haber fotoğrafı (yoksa koyu zemin)
+        ph = None if t.get("category") == "deprem" else photo.for_story(t, 0, t.get("links"))
         if ph:
             t["photo"], t["credit"] = ph["image"], ph.get("credit", "")
     segs = video.daily_segments(texts)
