@@ -78,9 +78,16 @@ def _gemini(prompt: str, max_tokens: int = 600) -> str | None:
 
 
 def _first_sentences(text: str, n: int = 2, limit: int = 260) -> str:
+    """Yalnız TAMAM cümleler: haber sitesi özetleri çoğu zaman '...' ile yarıda biter, o parça atılır
+    (yarım cümle seslendirilince haber kesilmiş gibi duyuluyordu, 21.12). Sığmazsa cümle eksiltilir, kesilmez."""
     parts = re.split(r"(?<=[.!?])\s+", text.strip())
-    out = " ".join(parts[:n])
-    return out if len(out) <= limit else out[:limit].rsplit(" ", 1)[0] + "…"
+    whole = [p for p in parts if p and not p.endswith(("..", "…"))]
+    out = ""
+    for p in whole[:n]:
+        if len(out) + len(p) + 1 > limit:
+            break
+        out = f"{out} {p}".strip()
+    return out
 
 
 def _facts(sources: list, k: int = 4, chars: int = 220) -> str:
@@ -149,6 +156,6 @@ def write_daily(items: list[tuple[str, list]]) -> list[dict]:
     out = []
     for title, src in items:
         summ = max((s["summary"] for s in src), key=len, default="")
-        out.append({"headline": title[:80], "tts": f"{title}. {_first_sentences(summ, 1, 180)}".strip(),
+        out.append({"headline": title[:80], "tts": f"{title.rstrip('.')}. {_first_sentences(summ, 1, 180)}".strip(),
                     "worth": None})
     return out
