@@ -23,13 +23,13 @@ publish:
 
 daily:
   enabled: true           # 21.12 kullanıcı: özeti bot kendisi yapar (Claude kotası harcanmaz); claude-video yalnız istenince
-  max_seconds: 75         # kısa, çıtır özet (kullanıcı 21.12)
-  max_items: 6             # güne göre 3-6 haber
-  min_items: 3
-  candidates: 30           # Gemini'ye tek seferde sorulan aday sayısı
+  max_seconds: 95         # gün sonu özeti: özenli ama 90 sn civarı (kullanıcı 21.12)
+  max_items: 8             # güne göre 4-8 haber
+  min_items: 4
+  candidates: 40           # Gemini'ye tek seferde sorulan aday sayısı
   min_score: 30
   min_publishers: 2
-  min_worth: 6             # günlük özete girmek için yapay zekâ haber değeri puanı
+  min_worth: 5             # günlük özete girmek için yapay zekâ haber değeri puanı
 
 special:                   # 1-2 dakikalık özel Reels: sadece gerçekten büyük gelişmeler
   min_score: 92
@@ -67,7 +67,7 @@ llm:
 
 loop:                       # tek uzun iş: GitHub zamanlayıcısına bağımlılığı azaltır
   minutes: 330             # ~5,5 saat; iş sınırı 6 saat
-  daily_hour: 8            # bu saatten sonra günün özeti (TR saati)
+  daily_hour: 20           # GÜN SONU özeti 20:00 (kullanıcı 21.12: insanlar akşam telefonda)
   scan_seconds: 120        # haber taraması aralığı (2 dk); GitHub için ek maliyet yok
 video:
   sfx: true                # yumuşak whoosh + pop geçiş sesi açık
