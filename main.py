@@ -368,6 +368,12 @@ def cmd_loop() -> None:
                 print(f"  ! {name}: {type(e).__name__}: {e}", flush=True)
         now = datetime.now(TZ)
         ref = f"gunsonu{time.strftime('%Y%m%d')}"
+        con0 = db()                                     # paylaşılamayan (dosyası kaybolan) özet bir kez yeniden yapılır
+        if con0.execute("SELECT 1 FROM queue WHERE ref=? AND status IN ('failed','expired')", (ref,)).fetchone() \
+                and not con0.execute("SELECT 1 FROM daily_tried WHERE day=?", (ref + "_r",)).fetchone():
+            con0.execute("DELETE FROM queue WHERE ref=?", (ref,))
+            con0.execute("DELETE FROM daily_tried WHERE day=?", (ref,))
+            con0.execute("INSERT INTO daily_tried VALUES(?)", (ref + "_r",)); con0.commit()
         if SETTINGS["daily"].get("enabled", True) and now.hour >= SETTINGS["loop"]["daily_hour"] and not db().execute(
                 "SELECT 1 FROM queue WHERE ref=?", (ref,)).fetchone() and not db().execute(
                 "SELECT 1 FROM daily_tried WHERE day=?", (ref,)).fetchone():
