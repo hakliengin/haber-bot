@@ -154,10 +154,30 @@ def write_story(title: str, sources: list, taste: str = "") -> dict:
     return {"headline": title[:90], "body": body, "detail": body, "tts": f"{title}. {body}", "worth": None}
 
 
-def write_daily(items: list[tuple[str, list]]) -> list[dict]:
-    """Günlük özet: tüm haberler TEK çağrıda (token tasarrufu)."""
+def _claude(prompt: str, _max_tokens: int = 0) -> str | None:
+    """Yedek yazar (kullanıcı 21.12): Gemini yarım saat cevap vermezse günlük özet metnini Claude yazar.
+    Araç yok, tek tur: yalnız metin. Claude komutu gerekirse ilk kullanımda kurulur."""
+    import shutil
+    import subprocess
+    if not os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
+        return None
+    try:
+        if not shutil.which("claude"):
+            subprocess.run("npm install -g @anthropic-ai/claude-code", shell=True, timeout=300,
+                           capture_output=True)
+        r = subprocess.run(["claude", "-p", "--max-turns", "1"], input=prompt + "\nYalnız JSON döndür.",
+                           capture_output=True, text=True, timeout=300)
+        print(f"  Claude yedek yazar: çıkış {r.returncode}, {len(r.stdout)} karakter")
+        return r.stdout.strip() or None
+    except Exception as e:  # noqa: BLE001
+        print(f"  ! Claude yedek: {type(e).__name__}: {e}")
+        return None
+
+
+def write_daily(items: list[tuple[str, list]], claude: bool = False) -> list[dict]:
+    """Günlük özet: tüm haberler TEK çağrıda (token tasarrufu). claude=True: Gemini tıkalıysa Claude yazar."""
     block = "\n\n".join(f"#{i+1}\n{_facts(src, 3)}" for i, (_, src) in enumerate(items))
-    raw = _gemini(f"{RULES}\n{WORTH}\n{STYLE}\nAşağıda dünün aday haberleri var; 1 dakikalık 'Dün neler oldu' "
+    raw = (_claude if claude else _gemini)(f"{RULES}\n{WORTH}\n{STYLE}\nAşağıda dünün aday haberleri var; 1 dakikalık 'Dün neler oldu' "
                   f"Reels'i için yaz. Dil sade, akıcı ve tarafsız olsun; merak uyandırma ya da abartı yok.\n"
                   "ÇOK ÖNEMLİ: Aynı olay özette yalnızca BİR kez geçer. Farklı kaynaktan, farklı açıdan ya da bir "
                   "kurumun aynı olayla ilgili açıklaması olsa bile (ör. şehit haberi ve Milli Savunma Bakanlığı'nın "
