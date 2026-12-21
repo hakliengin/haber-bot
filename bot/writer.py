@@ -126,7 +126,12 @@ def write_story(title: str, sources: list, taste: str = "") -> dict:
                   'adını yaz (Bakan Işıkhan -> Vedat Işıkhan, Trump -> Donald Trump, Erdoğan -> Recep Tayyip Erdoğan; '
                   'ABD Senatosu Trump hakkında karar aldıysa -> Donald Trump). Böyle kişi yoksa kurum ya da yer. '
                   'Sıradan vatandaş, mağdur ya da şüpheli yazma; can kaybı, kaza ve afet haberinde yer adı yazma; '
-                  'emin değilsen boş bırak"}', 1200)
+                  'emin değilsen boş bırak", '
+                  '"scene": "kişi fotoğrafı bulunamazsa kullanılacak konu görseli için Wikimedia Commons\'ta '
+                  'aranacak 2-4 İNGİLİZCE kelime, haberi tek bakışta anlatan nesne ya da yer (kozmetik yasağı -> '
+                  'cosmetics store shelf, faiz kararı -> Turkish lira banknotes, akaryakıt zammı -> fuel pump gas '
+                  'station, kira -> apartment buildings Istanbul, sınav -> students exam classroom). Can kaybı, '
+                  'kaza ve afette yalnız nötr nesne (ambulance, police car), manzara yok; kimseyi suçlu gösterme"}', 1200)
     if raw:
         try:
             # Model bazen JSON'u listeye ya da ``` içine koyar, bazen sonuna fazladan metin ekler
