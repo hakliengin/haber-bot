@@ -3,6 +3,7 @@ Gerekli ortam değişkenleri: AZURE_SPEECH_KEY, AZURE_SPEECH_REGION (ör. westeu
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from array import array
@@ -85,6 +86,7 @@ def _gemini_tts(text: str, out: Path) -> bool:
 def synth(text: str, out: Path) -> Path:
     """Metni mp3'e çevir: ayardaki sağlayıcı (azure ya da gemini), olmazsa diğeri, ikisi de yoksa sessiz yer tutucu."""
     cfg = SETTINGS["tts"]
+    text = spoken(text)                                # [OpenAI|openeyay] -> seste okunuş
     if cfg.get("provider") == "gemini" and _gemini_tts(text, out):
         return out
     key, region = os.environ.get("AZURE_SPEECH_KEY"), os.environ.get("AZURE_SPEECH_REGION")
@@ -141,16 +143,34 @@ def _trim_tail_noise(raw: bytes, rate: int) -> bytes:
     return s.tobytes()
 
 
+_PRON = re.compile(r"\[([^|\]]+)\|([^\]]+)\]")
+
+
+def spoken(text: str) -> str:
+    """Sese gidecek metin: [yazım|okunuş] işaretinden okunuşu alır."""
+    return _PRON.sub(lambda m: m.group(2), text)
+
+
+def shown(text: str) -> str:
+    """Ekranda görünecek metin: [yazım|okunuş] işaretinden yazımı alır (altyazıda OpenAI, openeyay değil; 21.12)."""
+    return _PRON.sub(lambda m: m.group(1), text)
+
+
 def synth_words(text: str, out: Path) -> tuple[Path, list[tuple[float, float, str]]]:
-    """Metni seslendirir ve kelime zamanlarını döndürür: [(başlangıç sn, bitiş sn, kelime)].
-    Süre, kelimelerin harf sayısına göre paylaştırılır."""
+    """Metni seslendirir ve kelime zamanlarını döndürür: [(başlangıç sn, bitiş sn, ekranda yazacak kelime)].
+    Süre okunuşun harf sayısına göre paylaştırılır; altyazıda kelimenin doğru yazımı görünür."""
     synth(text, out)
-    toks, total = text.split(), duration(out)
-    n = sum(len(t) + 1 for t in toks) or 1
+    pairs, pos = [], 0                                     # (yazım, okunuş) parçaları
+    for m in _PRON.finditer(text):
+        pairs += [(w, w) for w in text[pos:m.start()].split()]
+        pairs.append((m.group(1), m.group(2))); pos = m.end()
+    pairs += [(w, w) for w in text[pos:].split()]
+    total = duration(out)
+    n = sum(len(s) + 1 for _, s in pairs) or 1
     words, t = [], 0.0
-    for tok in toks:
-        d = total * (len(tok) + 1) / n
-        words.append((t, t + d, tok)); t += d
+    for show, say in pairs:
+        d = total * (len(say) + 1) / n
+        words.append((t, t + d, show)); t += d
     return out, words
 
 

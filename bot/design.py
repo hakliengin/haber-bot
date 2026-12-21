@@ -1,6 +1,7 @@
 """Tema ve çizim yardımcıları + haber/deprem kartları (Pillow, ücretsiz)."""
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from functools import lru_cache
 from zoneinfo import ZoneInfo
@@ -170,10 +171,25 @@ def _paste_photo(img: Image.Image, photo: Image.Image, text_top: int) -> None:
     img.paste(Image.new("RGB", (W, H), T["bg"]), (0, 0), mask.resize((W, H)))
 
 
+def _sentences(text: str, n: int, limit: int) -> str:
+    """İlk n cümle, en çok limit karakter (cümle ortasından kesmez)."""
+    parts = re.split(r"(?<=[.!?])\s+", " ".join(str(text).split()))
+    out = ""
+    for s in parts[:n]:
+        if out and len(out) + 1 + len(s) > limit:
+            break
+        out = f"{out} {s}".strip()
+    return out or str(text)[:limit]
+
+
 def news_card(story_id: str, category: str, headline: str, body: str, sources: list[str],
               breaking: bool = False, photo: Image.Image | None = None,
-              photo2: Image.Image | None = None) -> list[str]:
-    """Haberin tamamı tek görselde: başlık, hemen altında kısa detay. Fotoğraf varsa üst bölümü kaplar."""
+              photo2: Image.Image | None = None, detail: str = "") -> list[str]:
+    """Tek sayfa: başlık + kısa detay. İki fotoğraf varsa kaydırmalı: 1. sayfa büyük başlık + tek cümle,
+    2. sayfa rakamlar ve ayrıntı (kullanıcı 21.12: detay açıklamaya kalmasın, görselden okunsun)."""
+    two = bool(photo and photo2 and detail)
+    if two:
+        body = _sentences(body, 1, 130)
     color = T["accent"] if breaking else T["category_colors"].get(category, T["text"])
     OUT.mkdir(exist_ok=True)
     img, d = base(W, H)
@@ -203,10 +219,21 @@ def news_card(story_id: str, category: str, headline: str, body: str, sources: l
     draw_lines(d, (70, y + gap), bl, bf, T["text"], 1.42, shadow=bool(photo))
     footer(d, W, H, ", ".join(dict.fromkeys(sources)))
     p = str(OUT / f"{story_id}.jpg"); img.save(p, quality=92)
-    if photo is None or photo2 is None:
+    if not two:
         return [p]
-    img2, d2 = base(W, H)                                  # ikinci sayfa: haberin ikinci fotoğrafı (kullanıcı 21.12)
-    _full_photo(img2, photo2)
+    img2, d2 = base(W, H)                                  # ikinci sayfa: ikinci fotoğraf + ayrıntı yazısı
+    text = _sentences(detail, 5, 520)
+    fs = 46
+    while True:
+        df, dl = fit_text(d2, text, "Regular", W - 140, 14, fs, 30)
+        block_h = len(dl) * int(df.size * 1.42)
+        if block_h <= 760 or fs <= 30:
+            break
+        fs -= 2
+    y = bottom - block_h
+    _paste_photo(img2, photo2, y - 60)
+    d2.rectangle((70, y - 40, 190, y - 32), fill=color)
+    draw_lines(d2, (70, y), dl, df, T["text"], 1.42, shadow=True)
     footer(d2, W, H, ", ".join(dict.fromkeys(sources)))
     p2 = str(OUT / f"{story_id}_2.jpg"); img2.save(p2, quality=92)
     return [p, p2]

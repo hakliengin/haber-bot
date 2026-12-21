@@ -192,8 +192,9 @@ def write_daily(items: list[tuple[str, list]], claude: bool = False) -> list[dic
                   'JSON döndür: {"items": [{"i": numara, '
                   '"worth": 1-10, "headline": "ekranda, sonucu söyleyen <=60 karakter", "tts": "seslendirme, '
                   'TEK akıcı cümle, <=130 karakter, başlığı aynen tekrar etmesin, isimler virgül ve ve ile ayrılsın; '
-                  'Türkçe ses okuyacak: İngilizce ve yabancı kelimeleri Türkçe okunuşuyla yaz (Made in -> meyd in, '
-                  'Netflix -> netfliks, Black Friday -> blek fraydey), kısaltmayı okunduğu gibi yaz (NATO -> nato, ABD -> a be de)", "subject": "haberin merkezindeki kişi, kurum ya da '
+                  'Türkçe ses okuyacak ve altyazı olarak da görünecek: İngilizce/yabancı kelime ve kısaltmayı köşeli parantezde '
+                  'yazımı|okunuşu diye yaz: [OpenAI|openeyay], [Made in|meyd in], [Netflix|netfliks], [Black Friday|blek fraydey], '
+                  '[NATO|nato], [ABD|a be de]; Türkçe kelimeleri normal yaz", "subject": "haberin merkezindeki kişi, kurum ya da '
                   'yerin Türkçe Vikipedi madde adı; acı/afet haberinde boş bırak", "same_as": "aynı olay daha önceki bir maddedeyse onun '
                   'numarası, değilse 0"}]} (items her haber için sırayla)', 4096, 180)   # uzun istek: 40 sn yetmedi (21.12)   # 2000'de cevap yarıda kalabiliyordu
     if raw:
