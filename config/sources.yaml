@@ -45,6 +45,44 @@ feeds:
   - {publisher: Sabah, tier: 3, url: "https://www.sabah.com.tr/rss/spor.xml"}
   - {publisher: AA, tier: 1, url: "https://www.aa.com.tr/tr/rss/default?cat=kultur"}
   - {publisher: TRT Haber, tier: 1, url: "https://www.trthaber.com/kultur_sanat_articles.rss"}
+  # Türkiye'nin bütün gündemi (kullanıcı 21.12): magazin, ekonomi, bilim-teknoloji, sağlık, yaşam, spor
+  - {publisher: AA,          tier: 1, url: "https://www.aa.com.tr/tr/rss/default?cat=bilim-teknoloji"}
+  - {publisher: AA,          tier: 1, url: "https://www.aa.com.tr/tr/rss/default?cat=saglik"}
+  - {publisher: AA,          tier: 1, url: "https://www.aa.com.tr/tr/rss/default?cat=yasam"}
+  - {publisher: TRT Haber,   tier: 1, url: "https://www.trthaber.com/bilim_teknoloji_articles.rss"}
+  - {publisher: TRT Haber,   tier: 1, url: "https://www.trthaber.com/saglik_articles.rss"}
+  - {publisher: TRT Haber,   tier: 1, url: "https://www.trthaber.com/yasam_articles.rss"}
+  - {publisher: TRT Haber,   tier: 1, url: "https://www.trthaber.com/turkiye_articles.rss"}
+  - {publisher: Habertürk,   tier: 2, url: "https://www.haberturk.com/rss/kategori/magazin.xml"}
+  - {publisher: Habertürk,   tier: 2, url: "https://www.haberturk.com/rss/ekonomi.xml"}
+  - {publisher: Habertürk,   tier: 2, url: "https://www.haberturk.com/rss/kategori/teknoloji.xml"}
+  - {publisher: Habertürk,   tier: 2, url: "https://www.haberturk.com/rss/spor.xml"}
+  - {publisher: Habertürk,   tier: 2, url: "https://www.haberturk.com/rss/kategori/saglik.xml"}
+  - {publisher: Hürriyet,    tier: 2, url: "https://www.hurriyet.com.tr/rss/kelebek"}
+  - {publisher: Hürriyet,    tier: 2, url: "https://www.hurriyet.com.tr/rss/ekonomi"}
+  - {publisher: Hürriyet,    tier: 2, url: "https://www.hurriyet.com.tr/rss/teknoloji"}
+  - {publisher: Sözcü,       tier: 2, url: "https://www.sozcu.com.tr/feeds-rss-category-magazin"}
+  - {publisher: Sözcü,       tier: 2, url: "https://www.sozcu.com.tr/feeds-rss-category-ekonomi"}
+  - {publisher: Sözcü,       tier: 2, url: "https://www.sozcu.com.tr/feeds-rss-category-spor"}
+  - {publisher: Sözcü,       tier: 2, url: "https://www.sozcu.com.tr/feeds-rss-category-bilim-teknoloji"}
+  - {publisher: CNN Türk,    tier: 2, url: "https://www.cnnturk.com/feed/rss/magazin/news"}
+  - {publisher: CNN Türk,    tier: 2, url: "https://www.cnnturk.com/feed/rss/ekonomi/news"}
+  - {publisher: CNN Türk,    tier: 2, url: "https://www.cnnturk.com/feed/rss/spor/news"}
+  - {publisher: CNN Türk,    tier: 2, url: "https://www.cnnturk.com/feed/rss/saglik/news"}
+  - {publisher: CNN Türk,    tier: 2, url: "https://www.cnnturk.com/feed/rss/kultur-sanat/news"}
+  - {publisher: Milliyet,    tier: 2, url: "https://www.milliyet.com.tr/rss/rssnew/magazinrss.xml"}
+  - {publisher: Milliyet,    tier: 2, url: "https://www.milliyet.com.tr/rss/rssnew/ekonomirss.xml"}
+  - {publisher: Milliyet,    tier: 2, url: "https://www.milliyet.com.tr/rss/rssnew/teknolojirss.xml"}
+  - {publisher: Cumhuriyet,  tier: 2, url: "https://www.cumhuriyet.com.tr/rss/ekonomi.xml"}
+  - {publisher: Cumhuriyet,  tier: 2, url: "https://www.cumhuriyet.com.tr/rss/magazin.xml"}
+  - {publisher: Sabah,       tier: 3, url: "https://www.sabah.com.tr/rss/magazin.xml"}
+  - {publisher: Sabah,       tier: 3, url: "https://www.sabah.com.tr/rss/ekonomi.xml"}
+  - {publisher: Sabah,       tier: 3, url: "https://www.sabah.com.tr/rss/saglik.xml"}
+  - {publisher: Sabah,       tier: 3, url: "https://www.sabah.com.tr/rss/yasam.xml"}
+  - {publisher: Yeni Şafak,  tier: 3, url: "https://www.yenisafak.com/rss?xml=ekonomi"}
+  - {publisher: Yeni Şafak,  tier: 3, url: "https://www.yenisafak.com/rss?xml=teknoloji"}
+  - {publisher: Yeni Şafak,  tier: 3, url: "https://www.yenisafak.com/rss?xml=spor"}
+  - {publisher: Yeni Şafak,  tier: 3, url: "https://www.yenisafak.com/rss?xml=hayat"}
 # Bundle ve Haberler.com gibi toplayıcılar bilerek yok: başkasının haberini gösterirler, ayrı doğrulama
 # sayılmazlar. Bundle'ın kullanım koşulları botla erişimi de yasaklıyor.
 
