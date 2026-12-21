@@ -169,11 +169,14 @@ def render(segments: list[dict], name: str) -> tuple[Path, int]:
         elif s["kind"] == "item":
             starts.append((max(0.0, t0 - 0.15), "whoosh"))
         t0 += dur
-    audio = voice
-    sfx = _sfx(tmp, starts, total_t)
+    clean = tmp / "voice_clean.wav"                     # taşma (cızırtı) olmasın: biraz kıs + sınırla
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(voice), "-af",
+                    "volume=0.85,alimiter=limit=0.9", "-ar", "44100", "-ac", "1", str(clean)], check=True)
+    audio = clean
+    sfx = _sfx(tmp, starts, total_t) if SETTINGS.get("video", {}).get("sfx", False) else None
     if sfx:
         audio = tmp / "audio.wav"
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(voice), "-i", str(sfx), "-filter_complex",
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(clean), "-i", str(sfx), "-filter_complex",
                         "amix=inputs=2:duration=first:normalize=0", "-ar", "44100", str(audio)], check=True)
 
     out = OUT / f"{name}.mp4"

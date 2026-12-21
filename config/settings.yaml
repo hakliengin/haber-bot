@@ -66,3 +66,5 @@ loop:                       # tek uzun iş: GitHub zamanlayıcısına bağımlı
   minutes: 330             # ~5,5 saat; iş sınırı 6 saat
   daily_hour: 8            # bu saatten sonra günün özeti (TR saati)
   scan_seconds: 120        # haber taraması aralığı (2 dk); GitHub için ek maliyet yok
+video:
+  sfx: false               # efektler kapalı (kullanıcı cızırtı duydu); temiz ses gelene kadar açma
