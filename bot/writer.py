@@ -24,7 +24,7 @@ RULES = ("Kurallar: Yalnızca verilen kaynaklardaki bilgileri kullan, tahmin/yor
 
 # Ölçüt: Pusholder ve BPT Haber'in bir haftalık seçimi (21.12.2026). Sayfa günde 4-6 güçlü haber paylaşır;
 # 7 ve üstü kullanıcıya gelir. Ana soru: sıradan bir Türk Instagram kullanıcısı burada durur, arkadaşına gönderir mi?
-WORTH = ("worth: 1-10 PAYLAŞIM DEĞERİ puanı. Sayfa günde yalnız 4-6 haber paylaşır; çoğu haber paylaşılmaz. "
+WORTH = ("worth: 1-10 PAYLAŞIM DEĞERİ puanı. Sayfa yalnız kaliteli haberi paylaşır; çoğu haber paylaşılmaz. "
          "Ana soru: Türkiye'de sıradan bir Instagram kullanıcısı akışta bu haberde durur, okur, arkadaşına "
          "gönderir mi? Emin değilsen düşük ver. "
          "9-10: herkesi ilgilendiren son dakika ve büyük karar: büyük deprem ya da afet, şehit, savaş, asgari ücret, "
