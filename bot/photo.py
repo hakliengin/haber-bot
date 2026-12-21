@@ -1,7 +1,7 @@
 """Haber kartı için serbest lisanslı fotoğraf (Vikipedi / Wikimedia Commons, ücretsiz, anahtarsız).
 
-Yalnızca kamu malı, CC0, CC BY ve CC BY-SA kabul edilir. CC BY lisansları fotoğrafçının adını
-şart koştuğu için 'credit' gönderi açıklamasına yazılır. Bulunamazsa kart düz zeminle hazırlanır."""
+Yalnızca kamu malı, CC0, CC BY ve CC BY-SA kabul edilir. Yalnız yüksek çözünürlük (en az 1080 geniş);
+açıklamaya fotoğraf bilgisi yazılmaz (kullanıcı 21.12). Bulunamazsa kart düz zeminle hazırlanır."""
 from __future__ import annotations
 
 import io
@@ -15,7 +15,8 @@ from .core import clean_html
 
 UA = {"User-Agent": "HaberBot/1.0 (RSS news card generator)"}
 FREE = re.compile(r"^(cc0|public domain|pd\b|cc by(-sa)? \d)", re.I)
-MIN_SIDE = 500
+MIN_SIDE = 700
+MIN_W = 1080
 
 
 def _get(url: str, **kw) -> requests.Response:
@@ -42,21 +43,32 @@ def find(subject: str | None) -> dict | None:
     try:
         page = _query("tr.wikipedia.org", titles=subject, redirects=1, prop="pageimages|pageprops",
                       piprop="name", pilicense="free")
-        name = page.get("pageimage")
-        # Anlam ayrımı sayfası yanlış kişiyi getirebilir; logo/harita (svg, png) fotoğraf sayılmaz
-        if not name or "disambiguation" in page.get("pageprops", {}) or not re.search(r"\.jpe?g$", name, re.I):
+        # Anlam ayrımı sayfası yanlış kişiyi getirebilir
+        if "disambiguation" in page.get("pageprops", {}):
             return None
-        info = _query("commons.wikimedia.org", titles=f"File:{name}", prop="imageinfo",
-                      iiprop="url|extmetadata", iiurlwidth=1920).get("imageinfo", [{}])[0]
-        meta = info.get("extmetadata", {})
-        lic = meta.get("LicenseShortName", {}).get("value", "")
-        if not FREE.match(lic):
-            return None
-        img = Image.open(io.BytesIO(_get(info.get("thumburl") or info["url"]).content)).convert("RGB")
-        if min(img.size) < MIN_SIDE:
-            return None
-        artist = clean_html(meta.get("Artist", {}).get("value", ""))[:80] or "Wikimedia Commons"
-        return {"image": img, "credit": f"Fotoğraf: {artist} / {lic}, Wikimedia Commons (kırpıldı)"}
+        names = [page["pageimage"]] if page.get("pageimage") else []
+        # Madde fotoğrafı küçükse Commons'ta aynı konunun büyük fotoğraflarına da bak
+        s = _get("https://commons.wikimedia.org/w/api.php", params={
+            "action": "query", "format": "json", "formatversion": 2, "generator": "search",
+            "gsrsearch": f'"{subject}" filetype:bitmap', "gsrnamespace": 6, "gsrlimit": 15,
+            "prop": "imageinfo", "iiprop": "size"}).json().get("query", {}).get("pages", [])
+        big = sorted((p for p in s if p.get("imageinfo") and p["imageinfo"][0].get("width", 0) >= MIN_W),
+                     key=lambda p: -p["imageinfo"][0]["width"] * p["imageinfo"][0]["height"])
+        # Dosya adı konunun adıyla başlamalı (yoksa başka kişi ya da taraftar fotoğrafı gelebilir)
+        names += [t for p in big if (t := p["title"].removeprefix("File:")).casefold().startswith(subject.casefold())]
+        for name in dict.fromkeys(names):
+            if not re.search(r"\.jpe?g$", name, re.I):          # logo/harita (svg, png) fotoğraf sayılmaz
+                continue
+            info = _query("commons.wikimedia.org", titles=f"File:{name}", prop="imageinfo",
+                          iiprop="url|extmetadata", iiurlwidth=1920).get("imageinfo", [{}])[0]
+            lic = info.get("extmetadata", {}).get("LicenseShortName", {}).get("value", "")
+            if not FREE.match(lic):
+                continue
+            img = Image.open(io.BytesIO(_get(info.get("thumburl") or info["url"]).content)).convert("RGB")
+            if img.width < MIN_W or min(img.size) < MIN_SIDE:   # kart 1080 geniş: daha darı bulanık olur
+                continue
+            return {"image": img, "credit": ""}
+        return None
     except Exception as e:  # noqa: BLE001
         print(f"  ! fotoğraf ({subject}): {type(e).__name__}: {e}")
         return None
