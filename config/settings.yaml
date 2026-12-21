@@ -15,8 +15,9 @@ publish:
   max_ai_per_day: 120      # anlık haber için günlük Gemini çağrısı; kalan ücretsiz limit Reels'lere ayrılır
   max_ai_per_hour: 8
   max_ai_per_run: 3
-  max_posts_per_day: 20    # Instagram API sınırı ~50/24 saat; güvenli pay bırakıyoruz
-  min_minutes_between: 25  # iki anlık gönderi arası en az süre
+  max_posts_per_day: 8      # örnek sayfa (Pusholder) günde ~3-5 gönderi atıyor; son dakika bu sınıra takılmaz
+  min_minutes_between: 60   # iki gönderi arası en az 1 saat (son dakika hariç)
+  quiet_hours: [0, 7]       # gece 00-07 arası yalnız son dakika paylaşılır
   approval_mode: true      # true: paylaşmadan önce onay bekler (başlangıç için önerilir)
 
 daily:

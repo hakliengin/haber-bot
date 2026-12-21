@@ -120,7 +120,10 @@ def prepare_instant() -> None:
     for st in con.execute("""SELECT s.*, w.worth, w.data FROM stories s JOIN written w ON w.story=s.id
             WHERE s.status='new' AND s.first_seen>=? ORDER BY w.worth DESC, s.score DESC""", (time.time() - 6 * 3600,)).fetchall():
         urgent = st["worth"] >= cfg["urgent_worth"]        # çok önemli haber sıra ve ara beklemez
-        if not urgent and (n >= cfg["max_posts_per_day"] or (last and time.time() - last < cfg["min_minutes_between"] * 60)):
+        q0, q1 = cfg.get("quiet_hours", [0, 0])
+        night = q0 <= time.localtime().tm_hour < q1          # gece: takipçiyi rahatsız etme
+        if not urgent and (night or n >= cfg["max_posts_per_day"] or
+                           (last and time.time() - last < cfg["min_minutes_between"] * 60)):
             return
         if already_covered(st["title"]):
             mark(st["id"], "skipped"); continue
