@@ -127,8 +127,9 @@ def rank_new() -> None:
     taste = None
     calls = lambda sec: con.execute("SELECT COUNT(*) FROM ai_calls WHERE ts>=?", (now - sec,)).fetchone()[0]  # noqa: E731
     pool = top_stories(hours=6, limit=60, only_new=True)
-    if pool:
-        print(f"  Puanlanacak yeni olay: {len(pool)}")
+    st6 = con.execute("SELECT status, COUNT(*) FROM stories WHERE verified=1 AND first_seen>=? GROUP BY status",
+                      (now - 6 * 3600,)).fetchall()
+    print(f"  Son 6 saatin doğrulanmış olayları: {dict((r[0], r[1]) for r in st6)}; puanlanacak yeni: {len(pool)}")
     for st in pool:
         if st["score"] < cfg["min_score"] or con.execute("SELECT 1 FROM written WHERE story=?", (st["id"],)).fetchone():
             continue
