@@ -1,10 +1,9 @@
 name: claude-video
 
-# Her sabah 08:00 (TR) günlük özet videosu; Telegram'da /video_<ref> ve /duzelt_v<kimlik> ile de başlar.
+# Yalnız elle ya da Telegram'dan (/video_<ref>, /duzelt_v<kimlik>) başlar. Günlük özeti artık bot kendisi
+# yapıyor (kullanıcı 21.12: Claude kotası özete harcanmasın).
 # Claude (kullanıcının aboneliği, CLAUDE_CODE_OAUTH_TOKEN) metni ve sahne planını yazar; videoyu bot/anim.py çizer.
 on:
-  schedule:
-    - cron: "0 5 * * *"
   workflow_dispatch:
     inputs:
       mode:
