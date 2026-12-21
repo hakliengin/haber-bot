@@ -223,7 +223,7 @@ def cmd_loop() -> None:
                 cmd_special()
             except Exception as e:  # noqa: BLE001
                 print(f"  ! özel Reels: {type(e).__name__}: {e}", flush=True)
-        time.sleep(max(10, 300 - (time.time() - start)))
+        time.sleep(max(10, SETTINGS["loop"].get("scan_seconds", 300) - (time.time() - start)))
 
 
 def cmd_daily() -> None:
