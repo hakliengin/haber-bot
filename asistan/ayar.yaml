@@ -1,0 +1,74 @@
+# Kanal asistanı ayarları (kullanıcı 22.12.2026).
+# Her gün: rakiplerde patlayan videolar + Gemini'nin video analizi + gündemden fırsat -> Telegram.
+# Pazartesi: her kanal için haftalık konu planı -> Telegram.
+# Yapılan videolar listesini ara ara güncelle: asistan aynı konuyu önermesin.
+
+kanallar:
+  spor:
+    ad: "TrainLab (spor, Türkçe)"
+    tarif: >
+      Türkçe bilimsel antrenman Shorts/Reels kanalı (25-70 sn). Hareket formu, kas anatomisi,
+      mit/hata, beslenme mekanizması; 2D animasyon + anatomi görseli, kendi sesi/klon ses.
+      İlk 2 sn hata/doğru çatışması, her 2-3 sn görsel değişim. Ekranda hüküm damgası (DOĞRU/YANLIŞ) yok.
+      Sırada 'Nasıl Yapılır' form serisi (32 hareketin 24'ü bekliyor), en çok tutan kanca: 'herkesin yaptığı 3 hata'.
+    istenen: "5 Shorts/Reels konusu"
+    rakipler: ["@JeffNippard", "@RenaissancePeriodization", "@fitvemit", "@gucunegitmesin", "@SquatUniversity"]
+    sekmeler: ["shorts"]
+    aramalar: ["bench press mistake", "gym myths", "why your arms aren't growing", "stop doing this exercise",
+               "hypertrophy research", "squat mistake", "spor salonu hataları", "kas neden büyümüyor"]
+    gundem: false
+    yapilanlar: >
+      triceps başüstü, rektus femoris, koşu artışı, yarım tekrar, şeker, dinlenme süresi, serratus, koşu temposu,
+      kahve, biceps kablo, ağır mı hafif mi, dead hang, tekrar hızı, protein şişkinlik, ısınma, vaktim yok,
+      esneklik, değişen gerçekler, geriye yatma, hipertrofi A-Z, zayıflama, sırt antrenmanı, kol arkası,
+      squat diz, ekmek, kuvvet-kas, nasıl lateral raise, face pull, shoulder press, bench press, eğimli yürüyüş,
+      X bacak, hip thrust, teknik tükeniş, safra kesesi, kilo-diz, 100 kalori, dead hang 30 gün,
+      ara verince kas, bench vs şınav, deadlift, dips, curl, RDL, wall sit tansiyon, leg curl yüzüstü,
+      uzun oturma, Arnold pazı, Haney curl, CBum atletik, piramit, kemik yenilenme, 1 kg yağ kaç adım
+
+  tarih:
+    ad: "History's Back Room (tarih, İngilizce)"
+    tarif: >
+      English history channel. Long videos 8-11 min + Shorts. Focus: hidden mechanisms of institutions,
+      rules, rituals (Papacy, conclave, palace rules, janissaries) rather than battles. One real person's
+      extreme story + hidden mechanism + link to viewer's today. Cold open on the climax, 3-4 acts,
+      'but...' twist every 30-60 s. Best Shorts so far: Pope/Vatican. Maps with numbered stops for journeys.
+    istenen: "2 uzun yatay video konusu + her birinden çıkacak 2'şer Shorts"
+    rakipler: ["@KingsandGenerals", "@HistoriaCivilis", "@OverSimplified", "@toldinstone", "@WeirdHistory",
+               "@Kingsmap", "@FallofCivilizations"]
+    sekmeler: ["videos", "shorts"]
+    aramalar: ["history facts", "medieval rules", "ancient rome daily life", "strange history", "history mystery"]
+    gundem: true
+    yapilanlar: "Papacy/Pope, Janissaries, Istanbul, Germany, North Korea, Alexander the Great"
+
+  bilgi:
+    ad: "Engin Haklı (bilgi, Türkçe + İngilizce dublaj)"
+    tarif: >
+      Türkçe bilgi kanalı: gündelik hayatın görünmez mekanizmaları, insan psikolojisi, bilim tarihi.
+      Uzun video 7-10 dk (haftada 1) + her uzundan 1 Shorts (kesit değil, tek soruyu cevaplayan) + bağımsız Shorts.
+      Kalıp: tek gerçek insanın aşırı hikâyesi + gizli mekanizma + izleyicinin bugününe bağlanan son
+      (Bentropi + Veritasium dersi). Soğuk açılış doruk sahnesi; 0-5 sn çelişki cümlesi.
+    istenen: "1-2 uzun yatay video konusu + her uzundan çıkacak 2 Shorts + 2 bağımsız Shorts"
+    rakipler: ["@Bentropi", "@barisozcan", "@evrimagaci", "@veritasium", "@kurzgesagt"]
+    sekmeler: ["videos", "shorts"]
+    aramalar: ["psychology facts", "insan psikolojisi", "ilginç bilgiler", "science explained"]
+    gundem: true
+    yapilanlar: >
+      WhatsApp fotoğraf, kararlarını sen vermedin, Semmelweis, Tylenol, hiç dil duymayan çocuk (Nikaragua).
+      Planda: Mary Mallon, Midgley, Petrov, Fritz Haber, Henrietta Lacks
+
+haberler:   # gündem fırsatı için (tarih: dünya, bilgi: Türkiye + dünya)
+  - "https://feeds.bbci.co.uk/news/world/rss.xml"
+  - "https://www.aljazeera.com/xml/rss/all.xml"
+  - "https://www.theguardian.com/world/rss"
+  - "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"
+  - "https://feeds.bbci.co.uk/turkce/rss.xml"
+  - "https://www.aa.com.tr/tr/rss/default?cat=guncel"
+  - "https://www.trthaber.com/sondakika.rss"
+  - "https://rss.dw.com/rdf/rss-tur-all"
+
+tarama:
+  kanal_basina: 30        # her rakipte son kaç video
+  patlama_esik: 2.0       # kanalın normal izlenmesinin kaç katı "patladı" sayılır
+  analiz_kanal_basina: 1  # günde kanal başına Gemini'nin izleyip analiz edeceği video
+  haftalik_gun: 0         # 0 = pazartesi
