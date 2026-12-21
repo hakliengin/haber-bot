@@ -170,8 +170,14 @@ def process_queue() -> None:
             if not all(Path(f).exists() for f in files):     # önceki işten kalan, görseli silinmiş kayıt
                 con.execute("UPDATE queue SET status='expired' WHERE ref=?", (row["ref"],))
                 continue
+            # Deneme dönemi (21.12): botun kendi kararı görünsün; kullanıcının onay/reddiyle karşılaştırılacak
+            wr = con.execute("SELECT worth FROM written WHERE story=?", (row["ref"],)).fetchone()
+            note = ""
+            if wr and wr[0] is not None:
+                auto = wr[0] >= SETTINGS["publish"]["min_worth"]
+                note = f"Puan {wr[0]}/10: otomatik olsa {'paylaşırdım' if auto else 'paylaşmazdım'}.\n\n"
             try:
-                if publish.ask_approval(row["ref"], row["caption"], files):
+                if publish.ask_approval(row["ref"], note + row["caption"], files):
                     con.execute("UPDATE queue SET status='waiting' WHERE ref=?", (row["ref"],))
             except Exception as e:  # noqa: BLE001
                 print(f"  ! onay isteği {row['ref']}: {e}")
