@@ -27,7 +27,7 @@ HASHTAGS = {"gundem": "#gündem #sondakika #haber", "siyaset": "#siyaset #günde
 
 def caption(head: str, body: str, sources: list[str], cat: str) -> str:
     src = f"\n\nKaynak: {', '.join(dict.fromkeys(sources))}" if SETTINGS.get("show_sources") else ""
-    return f"{head}\n\n{body}{src}\n\n{HASHTAGS.get(cat, '#haber')} #türkiye"
+    return f"{head}\n\n{body}{src}"          # örnek sayfalar gibi sade: etiket yığını yok
 
 
 def enqueue(ref: str, kind: str, cap: str, files: list[str], chars: int = 0) -> None:

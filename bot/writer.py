@@ -37,7 +37,11 @@ STYLE = ("Okuyan haberi görselden anlasın, başka yere bakmasın. Başlık SON
          "karar ne ise başlıkta yazsın. 'Asgari ücret açıklandı' yanlış; kaynakta tutar varsa 'Asgari ücret net ... lira "
          "oldu' doğru. 'Belli oldu', 'detaylar haberde', 'işte sonuç' gibi bilgi saklayan ifade, ünlem ve 'flaş/şok' "
          "kullanma. Sonuç kaynaklarda yoksa uydurma, bilineni yaz. Görsel metni başlığı tekrar etmesin, en önemli "
-         "ikinci bilgiyi versin; boş cümle yazma.")
+         "ikinci bilgiyi versin; boş cümle yazma. "
+         "Başlık sade, tam bir haber cümlesi olsun ve noktayla bitsin (örnek: 'Trabzon Uzungöl beyaza büründü.'); "
+         "abartı, yorum, soru yok. Bir kişinin sözü haberse başlık 'Ad Soyad (unvan): \"söz\"' biçiminde olsun, "
+         "sözü kısaltırken anlamını değiştirme. "
+         "Açıklama (detail) düz ve sakin bir dille yazılsın; sözlü haberlerde sözün tamamını tırnak içinde ver.")
 
 
 def _gemini(prompt: str, max_tokens: int = 600) -> str | None:
