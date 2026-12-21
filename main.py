@@ -299,6 +299,21 @@ def cmd_test_card() -> None:
     print("kartlar gönderildi" if os.environ.get("TELEGRAM_CHAT_ID") else "Telegram ayarlı değil")
 
 
+def cmd_check_tts() -> None:
+    """Gemini sesiyle örnek seslendirme yapıp Telegram'a yollar; paylaşım yapmaz."""
+    from pathlib import Path
+    from bot import tts
+    out = Path("data/ses_deneme.mp3"); out.parent.mkdir(exist_ok=True)
+    tts.synth("20 Aralık 2026. Türkiye gündeminin özeti. Asgari ücret net yirmi sekiz bin yetmiş beş lira oldu. "
+              "Yeni tutar bir Ocak'tan itibaren geçerli olacak.", out)
+    print(f"model: {tts.USED['model']}, süre: {tts.duration(out):.1f} sn")
+    chat = os.environ.get("TELEGRAM_CHAT_ID")
+    if chat and tts.USED["model"]:
+        with open(out, "rb") as fh:
+            publish._tg("sendAudio", data={"chat_id": chat, "caption": f"Gemini ses denemesi ({tts.USED['model']})"},
+                        files={"audio": fh})
+
+
 def cmd_demo() -> None:
     """İnternetsiz tasarım denemesi."""
     print(design.news_card("demo", "ekonomi", "Merkez Bankası politika faizini yüzde 2,5 puan indirdi",
@@ -322,7 +337,7 @@ def cmd_demo() -> None:
 if __name__ == "__main__":
     cmds = {"run": cmd_run, "daily": cmd_daily, "special": cmd_special, "top": cmd_top,
             "demo": cmd_demo, "check-sources": cmd_check_sources, "check-ai": cmd_check_ai,
-            "preview": cmd_preview, "watch-quakes": cmd_watch_quakes, "telegram-id": cmd_telegram_id, "test-card": cmd_test_card}
+            "preview": cmd_preview, "watch-quakes": cmd_watch_quakes, "telegram-id": cmd_telegram_id, "test-card": cmd_test_card, "check-tts": cmd_check_tts}
     c = sys.argv[1] if len(sys.argv) > 1 else "run"
     if c not in cmds:
         print(__doc__); sys.exit(1)

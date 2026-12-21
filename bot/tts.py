@@ -19,16 +19,67 @@ def month_chars() -> int:
 
 
 def ready() -> bool:
-    return bool(os.environ.get("AZURE_SPEECH_KEY") and os.environ.get("AZURE_SPEECH_REGION"))
+    return bool(os.environ.get("GEMINI_API_KEY")) or bool(os.environ.get("AZURE_SPEECH_KEY") and os.environ.get("AZURE_SPEECH_REGION"))
 
 
 def budget_left() -> int:
     return SETTINGS["tts"]["monthly_char_budget"] - month_chars()
 
 
-def synth(text: str, out: Path) -> Path:
-    """Metni mp3'e çevir. Azure anahtarı yoksa sessiz yer tutucu üretir (test için)."""
+_TTS_MODELS: list[str] | None = None
+USED = {"model": None}                                    # deneme komutunda hangi modelin çalıştığını göstermek için
+
+
+def _gemini_models(key: str) -> list[str]:
+    """Hesapta açık olan Gemini ses (TTS) modelleri; ayardaki model öne alınır."""
+    global _TTS_MODELS
+    if _TTS_MODELS is None:
+        r = requests.get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",
+                         headers={"x-goog-api-key": key}, timeout=30)
+        names = [m["name"].split("/")[-1] for m in r.json().get("models", []) if "tts" in m["name"]]
+        pref = SETTINGS["tts"].get("gemini_model")
+        names.sort(key=lambda n: (n != pref, "pro" in n, "preview" in n, n))  # flash ve kararlı olan önce
+        _TTS_MODELS = names
+        print(f"  Gemini ses modelleri: {names}")
+    return _TTS_MODELS
+
+
+def _gemini_tts(text: str, out: Path) -> bool:
+    """Gemini ile seslendir (aynı GEMINI_API_KEY). Başarısızsa False."""
+    import base64
+    key = os.environ.get("GEMINI_API_KEY")
+    if not key:
+        return False
     cfg = SETTINGS["tts"]
+    body = {"contents": [{"parts": [{"text": f"{cfg['gemini_style']}\n\n{text}"}]}],
+            "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {
+                "prebuiltVoiceConfig": {"voiceName": cfg["gemini_voice"]}}}}}
+    for attempt in range(2):
+        for model in _gemini_models(key):
+            try:
+                r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                                  headers={"x-goog-api-key": key}, json=body, timeout=120)
+                if r.status_code >= 400:
+                    print(f"  ! Gemini ses {model} {r.status_code}: {' '.join(r.text.split())[:160]}")
+                    continue
+                part = r.json()["candidates"][0]["content"]["parts"][0]["inlineData"]
+                pcm = out.with_suffix(".pcm"); pcm.write_bytes(base64.b64decode(part["data"]))
+                rate = int((part.get("mimeType", "").split("rate=") + ["24000"])[1].split(";")[0] or 24000)
+                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(rate), "-ac", "1",
+                                "-i", str(pcm), "-b:a", "96k", str(out)], check=True)
+                USED["model"] = model
+                return True
+            except Exception as e:  # noqa: BLE001
+                print(f"  ! Gemini ses {model}: {type(e).__name__}: {e}")
+        time.sleep(20)                                    # hepsi yoğunsa biraz bekleyip bir tur daha
+    return False
+
+
+def synth(text: str, out: Path) -> Path:
+    """Metni mp3'e çevir: önce Gemini sesi, olmazsa Azure, ikisi de yoksa sessiz yer tutucu (deneme)."""
+    cfg = SETTINGS["tts"]
+    if cfg.get("provider") == "gemini" and _gemini_tts(text, out):
+        return out
     key, region = os.environ.get("AZURE_SPEECH_KEY"), os.environ.get("AZURE_SPEECH_REGION")
     if not key or not region:                          # anahtar yoksa sessiz yer tutucu (yalnız deneme)
         secs = max(2.0, len(text) / 15)  # ~15 karakter/sn konuşma hızı tahmini

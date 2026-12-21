@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       cmd:
-        description: "run | daily | special | top | preview | telegram-id | test-card"
+        description: "run | daily | special | top | preview | telegram-id | test-card | check-tts"
         default: "run"
 
 concurrency: { group: haber-bot, cancel-in-progress: false }   # aynı anda tek çalışma
@@ -52,7 +52,7 @@ jobs:
           fi
           echo "cmd=$C" >> "$GITHUB_OUTPUT"
 
-      - if: steps.c.outputs.cmd != 'run'
+      - if: steps.c.outputs.cmd != 'run' && steps.c.outputs.cmd != 'telegram-id'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
       - run: python main.py ${{ steps.c.outputs.cmd }}
