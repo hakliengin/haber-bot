@@ -11,25 +11,25 @@ verify:
 publish:
   # Doğrulanmış (en az 2 yayıncı) her haber adaydır; Gemini önem sırası verir, en önemlisi önce paylaşılır
   min_score: 5             # bunun altı (burç, tarif, tık tuzağı: -40) Gemini'ye hiç sorulmaz; tek kaynaklı haber de geçebilsin
-  min_worth: 1             # PUAN ELEMESİ YOK (kullanıcı 21.12): puanlanan her haber onaya gelir, karar kullanıcının; sistem onay/redden öğrenir
+  min_worth: 6             # TAM OTOMATİK (kullanıcı 21.12): yapay zekâ 6 ve üstü verdiği haberi kendisi paylaşır
   taste_since: 1797862116      # zevk öğrenmesi bu andan sonraki onay/redlere bakar (21.12 kullanıcı: sıfırdan öğrensin)
   urgent_worth: 9          # bu ve üstü "son dakika": sıra ve ara beklemez
   max_ai_per_day: 300      # anlık haber için günlük Gemini çağrısı (21.12: 120 ve saatte 15 haberleri tıkadı; bot artık Reels yapmıyor)
   max_ai_per_hour: 30
   max_ai_per_run: 3
-  max_posts_per_day: 999    # sınır yok (kullanıcı 21.12)
-  min_minutes_between: 0    # ara yok (kullanıcı 21.12): haber bayatlamadan çıkar
+  max_posts_per_day: 40     # Instagram günlük sınırının altında (kullanıcı 21.12: ~50)
+  min_minutes_between: 15   # iki haber arası en az 15 dk (son dakika beklemez)
   quiet_hours: [2, 8]       # gece 02-08 arası yalnız son dakika (Pusholder ve BPT de bu saatlerde susuyor)
-  approval_mode: true      # true: paylaşmadan önce onay bekler (başlangıç için önerilir)
+  approval_mode: false     # ONAY YOK (kullanıcı 21.12): bot kendisi paylaşır; birkaç hafta izlenecek
 
 daily:
   enabled: true           # GÜN SONU özeti (her akşam daily_hour'da, bugünün haberleri). Bot kendisi yapar; Gemini yazamazsa Claude yedek
   max_seconds: 95         # gün sonu özeti: özenli ama 90 sn civarı (kullanıcı 21.12)
-  max_items: 8             # güne göre 4-8 haber
+  max_items: 12            # güne göre 4-12 haber: her haber tek cümle (kullanıcı 21.12)
   min_items: 4
-  candidates: 25           # Gemini'ye tek seferde sorulan aday sayısı (en çok yayıncısı olanlar)
+  candidates: 30           # Gemini'ye tek seferde sorulan aday sayısı (en çok yayıncısı olanlar)
   min_publishers: 2
-  min_worth: 5             # yalnız gün sonu özeti için: 8 haberlik videoya hangilerinin gireceği (tek tek haber onayında puan elemesi YOK)
+  min_worth: 5             # yalnız gün sonu özeti için: 12 haberlik videoya hangilerinin gireceği
 
 special:                   # 1-2 dakikalık özel Reels: sadece gerçekten büyük gelişmeler
   min_score: 92
@@ -55,7 +55,7 @@ tts:
   provider: azure            # 21.12: Azure F0 (ücretsiz, ayda 500.000 karakter, North Europe); anahtar yoksa Gemini
   gemini_voice: "Charon"     # bilgilendirici erkek ses; alternatif: Kore, Orus, Puck
   voice: "tr-TR-AhmetNeural"   # Azure sesi; alternatif: tr-TR-EmelNeural
-  rate: "+8%"
+  rate: "+15%"               # hafif hızlı, fark edilmeyecek kadar (kullanıcı 21.12; yalnız videolarda ses var)
   monthly_char_budget: 480000  # ücretsiz 500 bin; güvenlik payı
 
 llm:
