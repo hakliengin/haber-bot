@@ -135,7 +135,6 @@ def news_card(story_id: str, category: str, headline: str, body: str, sources: l
         _paste_photo(img, photo, y)
     else:
         y = 250 + max(0, (bottom - 250 - block_h) // 2)
-    d.rectangle((0, 0, W, 14), fill=color)
     if breaking:
         cy = y - 90 if photo else 90
         chip(d, (70, cy), "SON DAKİKA", T["accent"])
