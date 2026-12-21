@@ -22,9 +22,9 @@ publish:
   approval_mode: true      # true: paylaşmadan önce onay bekler (başlangıç için önerilir)
 
 daily:
-  enabled: false          # eski basit özet KAPALI (21.12): özeti artık GitHub'da Claude yapıyor (claude-video.yml, 08:00)
-  max_seconds: 115        # özet videosu en fazla ~2 dakika
-  max_items: 12            # güne göre 3-12 haber; sakin günde az, yoğun günde çok
+  enabled: true           # 21.12 kullanıcı: özeti bot kendisi yapar (Claude kotası harcanmaz); claude-video yalnız istenince
+  max_seconds: 75         # kısa, çıtır özet (kullanıcı 21.12)
+  max_items: 6             # güne göre 3-6 haber
   min_items: 3
   candidates: 30           # Gemini'ye tek seferde sorulan aday sayısı
   min_score: 30
