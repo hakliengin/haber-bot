@@ -22,16 +22,28 @@ RULES = ("Kurallar: Yalnızca verilen kaynaklardaki bilgileri kullan, tahmin/yor
          "Yargı kararı yoksa kimseyi suçlu gösterme.")
 
 
-WORTH = ("worth: 1-10 arası ÖNEM SIRASI puanı. Her gerçek haber paylaşılabilir; puan yalnızca sırayı belirler. "
-         "Ne kadar çok kişiyi ilgilendiriyor ve ne kadar acilse puan o kadar yüksek. "
-         "9-10: şehit haberi, milli konular, büyük afet, asgari ücret/maaş/zam/faiz gibi herkesi etkileyen karar, "
-         "savaş, büyük son dakika gelişmesi. "
-         "7-8: yeni yasa, önemli siyasi gelişme, Türkiye'yi etkileyen dış gelişme ya da anlaşma, ölümlü kaza, "
-         "kayıp çocuk ve bulunması, çok tanınan birinin vefatı, milli maç ya da derbi sonucu. "
-         "5-6: dikkat çeken cinayet ve asayiş olayı, sanatçı vefatı, maç sonucu, maçta yaşanan olay, spor, "
-         "kültür, teknoloji ve dünya haberi. "
-         "4: küçük ama gerçek haber. "
-         "1-3 (paylaşılmaz): reklam, burç, yemek tarifi, dizi özeti, içi boş tık haberi, günlük sıradan hava durumu.")
+# Ölçüt: Pusholder ve BPT Haber'in bir haftalık seçimi (21.12.2026). Sayfa günde 4-6 güçlü haber paylaşır;
+# 7 ve üstü kullanıcıya gelir. Ana soru: sıradan bir Türk Instagram kullanıcısı burada durur, arkadaşına gönderir mi?
+WORTH = ("worth: 1-10 PAYLAŞIM DEĞERİ puanı. Sayfa günde yalnız 4-6 haber paylaşır; çoğu haber paylaşılmaz. "
+         "Ana soru: Türkiye'de sıradan bir Instagram kullanıcısı akışta bu haberde durur, okur, arkadaşına "
+         "gönderir mi? Emin değilsen düşük ver. "
+         "9-10: herkesi ilgilendiren son dakika ve büyük karar: büyük deprem ya da afet, şehit, savaş, asgari ücret, "
+         "emekli/memur maaşı, faiz, büyük zam ya da indirim (akaryakıt, sigara, elektrik, doğalgaz, ulaşım). "
+         "7-8: cebe ya da günlük hayata dokunan karar ve kural (vergi, kredi, kira, harç, plaka, izin ve tatil, "
+         "personel alımı, yeni yasak ya da düzenleme); TBMM'de kabul edilen önemli yasa ve bütçe; çok tanınan "
+         "birinin (siyasetçi, sanatçı, sporcu, teknik direktör, kulüp başkanı) ses getiren sözü, vefatı ya da "
+         "olayı; derbi, milli maç ve Avrupa kupası sonucu, büyük spor skandalı (bahis, şike); Türkiye'nin "
+         "günlerce konuştuğu olay (ülke çapında takip edilen kayıp vakası dahil); çok çarpıcı, sıra dışı "
+         "asayiş olayı; merak ve hayranlık uyandıran haber (nadir hayvan, gök olayı, bilim ve Türk "
+         "bilim insanı başarısı, dünya sıralamasında Türkiye, iyilik hikâyesi, dev teknoloji şirketinden "
+         "yenilik). "
+         "5-6: Türkiye'yi doğrudan ilgilendiren dış gelişme, sıradan siyasi açıklama, sıradan maç sonucu, "
+         "sıradan ekonomi verisi. "
+         "3-4: sıradan trafik kazası, sıradan cinayet, yaralama, kavga, gözaltı, sıradan kayıp haberi, yerel "
+         "belediye haberi, protokol ziyareti, 'başsağlığı mesajı', tören, Türkiye'yi ilgilendirmeyen dış haber. "
+         "1-2: reklam, burç, yemek tarifi, dizi özeti, içi boş tık haberi, günlük sıradan hava durumu. "
+         "Türkiye önce: dış haber ancak dünyayı sarsan bir olaysa ya da Türkiye'yi doğrudan etkiliyorsa 7 "
+         "ve üstü alır.")
 
 STYLE = ("Okuyan haberi görselden anlasın, başka yere bakmasın. Başlık SONUCU söylesin: tutar, skor, sayı, isim, yer, "
          "karar ne ise başlıkta yazsın. 'Asgari ücret açıklandı' yanlış; kaynakta tutar varsa 'Asgari ücret net ... lira "
