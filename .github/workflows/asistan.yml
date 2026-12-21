@@ -1,0 +1,41 @@
+name: kanal-asistani
+
+# Her sabah 09:00 (TR): rakiplerde patlayanlar + analiz + gündem -> Telegram. Pazartesi haftalık plan da.
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      cmd:
+        description: "hepsi | gunluk | haftalik"
+        default: "hepsi"
+
+concurrency:
+  group: kanal-asistani
+  cancel-in-progress: false
+
+jobs:
+  asistan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PYTHONUNBUFFERED: "1"
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TZ: Europe/Istanbul
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q yt-dlp feedparser requests pyyaml
+
+      # Görülen videolar ve haftanın notları çalışmalar arasında saklanır
+      - uses: actions/cache/restore@v4
+        with: { path: data/asistan.json, key: "asistan-${{ github.run_id }}", restore-keys: "asistan-" }
+
+      - run: python asistan/asistan.py ${{ github.event.inputs.cmd || 'hepsi' }}
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with: { path: data/asistan.json, key: "asistan-${{ github.run_id }}" }
