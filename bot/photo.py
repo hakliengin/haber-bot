@@ -5,6 +5,7 @@ CC BY / BY-SA fotoğrafta fotoğrafçı adı ve lisans açıklamanın EN SONUNA 
 link yok, açıklamaya). Pixabay ve kamu malında yazılmaz. Bulunamazsa kart düz zeminle hazırlanır."""
 from __future__ import annotations
 
+import html
 import io
 import json
 import os
@@ -38,7 +39,7 @@ def _search(query: str, limit: int) -> list:
         j = _get("https://commons.wikimedia.org/w/api.php", params={
             "action": "query", "format": "json", "formatversion": 2, "generator": "search",
             "gsrsearch": query, "gsrnamespace": 6, "gsrlimit": limit,
-            "prop": "imageinfo", "iiprop": "size"}).json()
+            "prop": "imageinfo|categories", "iiprop": "size", "clshow": "!hidden", "cllimit": "max"}).json()
         if "error" not in j or wait is None:
             if "error" in j:
                 print(f"  ! Commons araması: {j['error'].get('code')}")
@@ -60,7 +61,7 @@ def _person_names(subject: str) -> list[str]:
     if "disambiguation" in page.get("pageprops", {}):      # anlam ayrımı yanlış kişiyi getirebilir
         return []
     names = [page["pageimage"]] if page.get("pageimage") else []
-    s = _search(f'"{subject}" filetype:bitmap', 15)
+    s = _search(f'"{subject}"', 15)
     big = sorted((p for p in s if p.get("imageinfo") and p["imageinfo"][0].get("width", 0) >= MIN_W),
                  key=lambda p: -p["imageinfo"][0]["width"] * p["imageinfo"][0]["height"])
     # Dosya adı konunun adıyla başlamalı (yoksa başka kişi ya da taraftar fotoğrafı gelebilir)
@@ -68,25 +69,50 @@ def _person_names(subject: str) -> list[str]:
     return names
 
 
-SKIP = re.compile(r"logo|map|harita|flag|bayrak|diagram|chart|graph|coat of arms|arma|screenshot|poster", re.I)
+SKIP = re.compile(r"logo|map|harita|flag|bayrak|diagram|chart|graph|coat of arms|arma|screenshot|poster|"
+                  r"şehitli|mezar|cemetery|grave|fors|emblem|amblem|rozet|badge|medal|madalya|müze|museum", re.I)
 # Çizim, çizgi film, 3D/yapay zekâ görseli haber kartına konmaz (kullanıcı 21.12: "çocukça" görseller)
 DRAWN = re.compile(r"cartoon|illustrat|drawing|clip ?art|vector|render|\b3d\b|ai[- ]generated|anime|comic|"
                    r"character|figure|figurine|doll|toy|lego|emoji|\bicon\b|sketch|mascot|karikat|çizim|çizgi", re.I)
 
 
 
+# Konu görseli Türkiye'den olmalı (kullanıcı 21.12: Alman polis arabası, yabancı görseller geliyordu).
+# Dosya adında ya da kategorisinde Türkiye izi yoksa atlanır.
+TR = re.compile(r"turkey|türkiye|turkiye|turkish|türk|istanbul|İstanbul|ankara|izmir|jandarma|emniyet|"
+                r"(?-i:[çğışÇĞİŞ])", re.I)  # Türkçe harf (büyük/küçük duyarlı: ı ve İ yoksa i ile eşleşir; ö ü Almancada da var)
+
+
+def _is_tr(p: dict) -> bool:
+    return bool(TR.search(p["title"]) or any(TR.search(c.get("title", "")) for c in p.get("categories", [])))
+
+
 def _scene_names(keywords: str) -> list[str]:
-    """Konu görseli için Commons araması (ör. 'ambulance')."""
-    s = _search(f"{keywords} filetype:bitmap", 20)
+    """Konu görseli için Commons araması (ör. 'Jandarma aracı'). Yalnız Türkiye'den görseller.
+    Sonuç yoksa son kelime atılarak yeniden aranır ('Jandarma aracı' -> 'Jandarma')."""
+    words = keywords.split()
+    for n in range(len(words), 0, -1):
+        found = _scene_try(" ".join(words[:n]))
+        if found:
+            return found
+    return []
+
+
+def _scene_try(keywords: str) -> list[str]:
+    s = _search(keywords, 30)        # filetype: eki aramayı ağırlaştırıyor ("too busy"); jpg aşağıda süzülür
     s.sort(key=lambda p: p.get("index", 0))                  # arama sırası = konuya yakınlık
-    # Commons araması alakasız sonuç da getirir (kozmetik -> motor fotoğrafı): dosya adında aranan
-    # kelimelerden en az biri geçmeli; yanlış görsel, görselsiz karttan kötüdür
+    # Commons araması alakasız sonuç da getirir: dosya adında ya da kategorisinde aranan kelimelerden
+    # en az biri geçmeli; yanlış görsel, görselsiz karttan kötüdür
     words = [k for k in re.findall(r"\w+", keywords.casefold()) if len(k) >= 4]
+
+    def on_topic(p):
+        txt = (p["title"] + " " + " ".join(c.get("title", "") for c in p.get("categories", []))).casefold()
+        return any(k[:-1] in txt for k in words)
     return [p["title"].removeprefix("File:") for p in s
             if p.get("imageinfo") and p["imageinfo"][0].get("width", 0) >= MIN_W
             and p["imageinfo"][0].get("height", 0) >= MIN_SIDE and not SKIP.search(p["title"])
-            and not DRAWN.search(p["title"])
-            and any(k[:-1] in p["title"].casefold() for k in words)][:8]
+            and re.search(r"\.jpe?g$", p["title"], re.I)
+            and not DRAWN.search(p["title"]) and _is_tr(p) and on_topic(p)][:8]
 
 
 def _pixabay_urls(keywords: str) -> list[str]:
@@ -110,7 +136,7 @@ def _pixabay_urls(keywords: str) -> list[str]:
     except requests.RequestException as e:
         raise RuntimeError(str(e).split("?")[0]) from None   # hata adresinde anahtar var: yazdırma
     urls = [h["largeImageURL"] for h in r.json().get("hits", [])      # yatay: 1280 geniş
-            if not DRAWN.search(h.get("tags", ""))]
+            if not DRAWN.search(h.get("tags", "")) and TR.search(h.get("tags", ""))]   # yalnız Türkiye
     db().execute("INSERT OR REPLACE INTO pixabay VALUES(?,?,?)", (q, time.time(), json.dumps(urls))).connection.commit()
     return urls
 
@@ -165,13 +191,61 @@ def _url_images(urls: list[str]):
             yield img, ""                                     # Pixabay: kaynak yazmak gerekmez
 
 
+BROWSER = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+           "Chrome/131.0 Safari/537.36", "Accept-Language": "tr-TR,tr;q=0.9"}
+STOCK = re.compile(r"alamy|dreamstime|shutterstock|gettyimages|istockphoto|depositphotos|123rf|adobe\.com|"
+                   r"freepik|vecteezy|pinterest|pinimg|wallpaper|facebook|fbcdn|instagram|tiktok", re.I)
+JUNK = re.compile(r"yayın akışı|canlı izle|logo|vektör|png|ikon|icon|şablon|template|afiş|poster", re.I)
+
+
+def _norm(x: str) -> str:
+    return x.lower().translate(str.maketrans("çğıöşüâîİ", "cgiosuaii")).replace("-", " ").replace("_", " ")
+
+
+def _web_urls(q: str, person: bool) -> list[str]:
+    """Bing Görseller (kullanıcı 21.12: arama motorundan, Türkiye sonuçları; Google programla erişime kapalı).
+    Bing bazen alakasız sonuç döndürür: kişide adın bütün kelimeleri, konuda en az biri başlıkta/adreste geçmeli.
+    Stok sitelerinin filigranlı görselleri, çizim ve afişler elenir. Boş gelirse bir kez daha denenir."""
+    words = [w for w in _norm(q).split() if len(w) > 2] or [_norm(q)]
+    for attempt in range(2):
+        if attempt:
+            time.sleep(3)
+        r = requests.get("https://www.bing.com/images/async", headers=BROWSER, timeout=15,
+                         params={"q": q, "first": 0, "count": 35, "mmasync": 1, "setlang": "tr", "cc": "TR"})
+        out = []
+        for raw in re.findall(r'\sm="(\{.*?\})"', r.text):
+            try:
+                m = json.loads(html.unescape(raw))
+            except ValueError:
+                continue
+            u, t = m.get("murl", ""), m.get("t", "") + " " + m.get("purl", "")
+            hits = sum(w in _norm(t + " " + u) for w in words)
+            if (hits == len(words) if person else hits) and u.startswith("http") \
+                    and not STOCK.search(u + t) and not DRAWN.search(t) and not JUNK.search(t):
+                out.append(u)
+        if out:
+            return out
+    print(f"  ! görsel bulunamadı: {q}")
+    return []
+
+
+def _web_images(q: str, person: bool):
+    for u in _web_urls(q, person)[:12]:
+        try:
+            img = Image.open(io.BytesIO(requests.get(u, headers=BROWSER, timeout=10).content)).convert("RGB")
+        except Exception as e:  # noqa: BLE001
+            print(f"  ! görsel indirilemedi: {type(e).__name__}")
+            continue
+        if _good(img):
+            yield img, ""
+
+
 def candidates(w: dict):
-    """Sırayla aday fotoğraflar: tanınmış kişi/kurum (Wikimedia) -> konu görseli (Pixabay -> Wikimedia).
-    Telegram'da "Fotoğrafı değiştir" her basışta bir sonrakine geçer."""
+    """Sırayla aday fotoğraflar: kişi adıyla, sonra Türkçe konu kelimeleriyle Bing Görseller.
+    Uygun görsel kalmazsa fotoğrafsız kart. Telegram'da "Fotoğrafı değiştir" her basışta bir sonrakine geçer."""
     subject, scene = (w.get("subject") or "").strip(), (w.get("scene") or "").strip()
-    steps = [("kişi", lambda: _commons_images(_person_names(subject)) if subject else ()),
-             ("Pixabay", lambda: _url_images(_pixabay_urls(scene)) if scene else ()),
-             ("konu", lambda: _commons_images(_scene_names(scene)) if scene else ())]
+    steps = [("kişi", lambda: _web_images(subject, True) if subject else ()),
+             ("konu", lambda: _web_images(scene, False) if scene else ())]
     for label, make in steps:
         try:
             yield from make()
@@ -193,6 +267,4 @@ def find(subject: str | None) -> dict | None:
 
 
 def find_scene(keywords: str | None) -> dict | None:
-    for img, credit in _commons_images(_scene_names((keywords or "").strip())) if keywords else ():
-        return {"image": img, "credit": credit}
-    return None
+    return for_story({"scene": keywords or ""})

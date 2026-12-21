@@ -120,18 +120,20 @@ def write_story(title: str, sources: list, taste: str = "") -> dict:
                   '"body": "görselde yazacak 1-2 kısa cümle, <=170 karakter", '
                   '"detail": "gönderi açıklaması: ne oldu, öncesi, sonrası, kimi nasıl etkiliyor; 5-10 cümle. Kaynaklarda bilgi azsa kısa tut, uydurma", '
                   '"tts": "seslendirme için 1-2 cümle", '
-                  '"subject": "fotoğraf için Türkçe Vikipedi madde adı. ÖNCE KİŞİ: haberde adı geçen ya da haberin '
+                  '"subject": "fotoğraf için görsel aramasına yazılacak ad. ÖNCE KİŞİ: haberde adı geçen ya da haberin '
                   'doğrudan ilgili olduğu en tanınmış kişi (devlet başkanı, başbakan, bakan, parti lideri, vali, '
-                  'belediye başkanı, ünlü sanatçı, sporcu, teknik direktör, kulüp başkanı, iş insanı) varsa onun TAM '
+                  'belediye başkanı, ünlü sanatçı, televizyon sunucusu, sporcu, teknik direktör, kulüp başkanı, iş insanı) varsa onun TAM '
                   'adını yaz (Bakan Işıkhan -> Vedat Işıkhan, Trump -> Donald Trump, Erdoğan -> Recep Tayyip Erdoğan; '
-                  'ABD Senatosu Trump hakkında karar aldıysa -> Donald Trump). Böyle kişi yoksa kurum ya da yer. '
+                  'ABD Senatosu Trump hakkında karar aldıysa -> Donald Trump; bir TV programında ortaya çıkan olay -> programın '
+                  'sunucusu, ör. Müge Anlı). Böyle kişi yoksa kurum ya da yer. '
                   'Sıradan vatandaş, mağdur ya da şüpheli yazma; can kaybı, kaza ve afet haberinde yer adı yazma; '
                   'emin değilsen boş bırak", '
-                  '"scene": "kişi fotoğrafı bulunamazsa kullanılacak konu görseli için Wikimedia Commons\'ta '
-                  'aranacak 2-4 İNGİLİZCE kelime, haberi tek bakışta anlatan nesne ya da yer (kozmetik yasağı -> '
-                  'cosmetics store shelf, faiz kararı -> Turkish lira banknotes, akaryakıt zammı -> fuel pump gas '
-                  'station, kira -> apartment buildings Istanbul, sınav -> students exam classroom). Can kaybı, '
-                  'kaza ve afette yalnız nötr nesne (ambulance, police car), manzara yok; kimseyi suçlu gösterme"}', 1200)
+                  '"scene": "kişi fotoğrafı bulunamazsa kullanılacak konu görseli için görsel aramasında '
+                  'aranacak 1-3 TÜRKÇE kelime; görsel TÜRKİYE\'den olmalı, haberde geçen kurumu ya da nesneyi '
+                  'göstersin (jandarma haberi -> Jandarma aracı, polis -> Türk polisi, mahkeme/tutuklama -> adliye, '
+                  'faiz -> Türk lirası, akaryakıt zammı -> akaryakıt istasyonu, kira -> İstanbul apartman, '
+                  'sınav -> öğrenciler sınav). Can kaybı, kaza ve afette yalnız nötr nesne (ambulans, Jandarma aracı), '
+                  'manzara yok; kimseyi suçlu gösterme"}', 1200)
     if raw:
         try:
             # Model bazen JSON'u listeye ya da ``` içine koyar, bazen sonuna fazladan metin ekler
