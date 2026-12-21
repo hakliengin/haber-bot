@@ -62,7 +62,11 @@ CATS = {
     "ekonomi": ["dolar", "euro", "faiz", "enflasyon", "merkez bankası", "borsa", "asgari ücret",
                 "zam", "akaryakıt", "benzin", "motorin", "altın", "tüik", "vergi", "emekli"],
     "dunya": ["abd", "rusya", "ukrayna", "israil", "gazze", "ab ", "avrupa", "nato", "çin",
-              "iran", "suriye", "trump", "putin", "almanya", "fransa", "yunanistan"],
+              "iran", "suriye", "trump", "putin", "almanya", "fransa", "yunanistan", "irak", "yemen", "sudan",
+              "filistin", "lübnan", "mısır", "libya", "afganistan", "pakistan", "hindistan", "japonya", "kore",
+              "ingiltere", "italya", "ispanya", "azerbaycan", "ermenistan", "gürcistan", "katar", "suudi", "bm:",
+              "birleşmiş milletler", "basını", "dünyada", "beyaz saray", "kremlin", "brüksel", "husi", "hamas",
+              "hizbullah", "taliban", "venezuela", "brezilya", "arjantin", "meksika", "kanada", "avustralya", "afrika"],
     "spor": ["galatasaray", "fenerbahçe", "beşiktaş", "trabzonspor", "milli takım", "maç",
              "gol", "uefa", "süper lig", "transfer"],
     "magazin": ["ünlü", "oyuncu", "şarkıcı", "dizi", "boşandı", "evlendi", "magazin"],
@@ -231,7 +235,9 @@ def cluster() -> int:
         # Başlık olarak tık tuzağı olmayanlar içinden en güvenilir (tier 1) yayıncınınkini seç
         head = sorted(arts, key=lambda a: (is_clickbait(a["title"]), a["tier"], a["published"]))[0]["title"]
         first, last = min(a["published"] for a in arts), max(a["published"] for a in arts)
-        ok = int(len(pubs) >= cfg["min_publishers"])
+        # Büyük kaynakta (AA, TRT, Habertürk) tek haber yeter; dış haberde değil: AA'nın yoğun dış masası boğuyordu
+        ok = int(len(pubs) >= cfg["min_publishers"] or (bool(set(pubs) & set(cfg.get("trusted_single", [])))
+                                                        and categorize(head) != "dunya"))
         verified += ok
         sc = score_story(head, len(pubs), tiers, (now - first) / 3600)
         if sc > 0 and turkey_abroad([a["title"] for a in arts], [a["summary"] for a in arts]):
