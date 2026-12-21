@@ -16,26 +16,24 @@ publish:
   max_ai_per_day: 300      # anlık haber için günlük Gemini çağrısı (21.12: 120 ve saatte 15 haberleri tıkadı; bot artık Reels yapmıyor)
   max_ai_per_hour: 30
   max_ai_per_run: 3
-  max_posts_per_day: 999    # sınır yok (kullanıcı 21.12): puanı barajı geçen her kaliteli haber paylaşılır
+  max_posts_per_day: 999    # sınır yok (kullanıcı 21.12)
   min_minutes_between: 0    # ara yok (kullanıcı 21.12): haber bayatlamadan çıkar
   quiet_hours: [2, 8]       # gece 02-08 arası yalnız son dakika (Pusholder ve BPT de bu saatlerde susuyor)
   approval_mode: true      # true: paylaşmadan önce onay bekler (başlangıç için önerilir)
 
 daily:
-  enabled: true           # 21.12 kullanıcı: özeti bot kendisi yapar (Claude kotası harcanmaz); claude-video yalnız istenince
+  enabled: true           # GÜN SONU özeti (her akşam daily_hour'da, bugünün haberleri). Bot kendisi yapar; Gemini yazamazsa Claude yedek
   max_seconds: 95         # gün sonu özeti: özenli ama 90 sn civarı (kullanıcı 21.12)
   max_items: 8             # güne göre 4-8 haber
   min_items: 4
-  candidates: 25           # Gemini'ye tek seferde sorulan aday sayısı
-  min_score: 30
+  candidates: 25           # Gemini'ye tek seferde sorulan aday sayısı (en çok yayıncısı olanlar)
   min_publishers: 2
-  min_worth: 5             # günlük özete girmek için yapay zekâ haber değeri puanı
+  min_worth: 5             # yalnız gün sonu özeti için: 8 haberlik videoya hangilerinin gireceği (tek tek haber onayında puan elemesi YOK)
 
 special:                   # 1-2 dakikalık özel Reels: sadece gerçekten büyük gelişmeler
   min_score: 92
   min_publishers: 5
   max_per_day: 0           # KAPALI (kullanıcı 21.12): bot kendiliğinden haber videosu yapmaz
-  hour_local: 8           # her sabah 08:00 "Dün Türkiye'de neler oldu"
 
 theme:                     # kullanıcının tasarımı: koyu mürekkep lacivert-siyah, kırmızı vurgu
   bg: "#0A0D14"
