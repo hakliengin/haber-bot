@@ -77,6 +77,12 @@ def fetch_emsc(hours: int = 1) -> list:
 def pending_big_quakes(max_age: int = 3 * 3600) -> list:
     """Paylaşılacak depremler: Türkiye'de >= 5.0, komşu ülkelerde >= 6.0 (son 3 saat)."""
     cfg = SOURCES["quake"]
-    rows = db().execute("SELECT * FROM quakes WHERE status='new' AND mag>=? AND ts>=? ORDER BY ts",
-                        (cfg["min_magnitude_post"], time.time() - max_age)).fetchall()
+    con = db()
+    for r in con.execute("SELECT * FROM quakes WHERE status='new' AND mag>=? AND ts<?",
+                         (cfg["min_magnitude_post"], time.time() - max_age)).fetchall():
+        print(f"  ! büyük deprem geç görüldü, anlık paylaşılmadı: {r['mag']} {r['place']}", flush=True)
+        con.execute("UPDATE quakes SET status='late' WHERE id=?", (r["id"],))
+    con.commit()
+    rows = con.execute("SELECT * FROM quakes WHERE status='new' AND mag>=? AND ts>=? ORDER BY ts",
+                       (cfg["min_magnitude_post"], time.time() - max_age)).fetchall()
     return [r for r in rows if r["country"] in ("Türkiye", None) or r["mag"] >= cfg["min_magnitude_foreign"]]
