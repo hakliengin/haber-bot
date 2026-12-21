@@ -137,6 +137,8 @@ def rank_new() -> None:
         # Ücretsiz Gemini limitini güne yay; çok önemli görünen haber saatlik sınırı beklemez
         if asked >= cfg["max_ai_per_run"] or calls(86400) >= cfg["max_ai_per_day"] or \
                 (calls(3600) >= cfg["max_ai_per_hour"] and st["score"] < 90):
+            if asked < cfg["max_ai_per_run"]:
+                print(f"  - Gemini sınırı: son 1 saatte {calls(3600)}, son 24 saatte {calls(86400)} çağrı; haber bekliyor")
             return
         asked += 1
         con.execute("INSERT INTO ai_calls VALUES(?)", (time.time(),)); con.commit()
