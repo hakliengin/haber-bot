@@ -194,13 +194,18 @@ def cmd_daily() -> None:
     texts = [t for t in texts if worth_ok(t)][:cfg["max_items"]]
     if len(texts) < cfg["min_items"]:
         print(f"Günlük özet yapılmadı: sadece {len(texts)} değerli haber var."); return
+    credits = []
+    for t in texts:                                        # her habere serbest lisanslı fotoğraf (varsa)
+        ph = None if t.get("category") == "deprem" else photo.find(t.get("subject"))
+        if ph:
+            t["photo"] = ph["image"]; credits.append(ph["credit"])
     segs = video.daily_segments(texts)
     need = sum(len(s["tts"]) for s in segs)
     if need > tts.budget_left():
         print(f"Azure karakter bütçesi yetmiyor ({need} > {tts.budget_left()})"); return
     path, chars = video.render(segs, f"daily_{time.strftime('%Y%m%d')}")
     cap = "Dün Türkiye'de neler oldu? Öne çıkan gelişmeler:\n\n" + "\n".join(
-        f"{i}. {t['headline']}" for i, t in enumerate(texts, 1)) + "\n\n#gündem #haber #türkiye #özet"
+        f"{i}. {t['headline']}" for i, t in enumerate(texts, 1)) + ("\n\n" + "\n".join(credits) if credits else "")
     enqueue(f"daily{time.strftime('%Y%m%d')}", "reel", cap, [str(path)], chars)
     process_queue()
 

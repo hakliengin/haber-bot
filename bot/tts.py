@@ -52,6 +52,41 @@ def synth(text: str, out: Path) -> Path:
     return out
 
 
+def synth_words(text: str, out: Path) -> tuple[Path, list[tuple[float, float, str]]]:
+    """Metni seslendirir ve kelime zamanlarını döndürür: [(başlangıç sn, bitiş sn, kelime)].
+    Ücretsiz Edge sesi gerçek zamanları verir; Azure ya da yedekte süre harf sayısına göre paylaştırılır."""
+    if not os.environ.get("AZURE_SPEECH_KEY"):
+        try:
+            import asyncio
+            import edge_tts
+
+            async def run():
+                words, audio = [], bytearray()
+                c = edge_tts.Communicate(text, SETTINGS["tts"]["free_voice"], rate=SETTINGS["tts"]["rate"],
+                                         boundary="WordBoundary")
+                async for ch in c.stream():
+                    if ch["type"] == "audio":
+                        audio.extend(ch["data"])
+                    elif ch["type"] == "WordBoundary":
+                        s0 = ch["offset"] / 1e7
+                        words.append((s0, s0 + ch["duration"] / 1e7, ch["text"]))
+                out.write_bytes(bytes(audio))
+                return words
+            words = asyncio.run(run())
+            if words and out.stat().st_size > 0:
+                return out, words
+        except Exception as e:  # noqa: BLE001
+            print(f"  ! ücretsiz ses: {e}")
+    synth(text, out)
+    toks, total = text.split(), duration(out)
+    n = sum(len(t) + 1 for t in toks) or 1
+    words, t = [], 0.0
+    for tok in toks:
+        d = total * (len(tok) + 1) / n
+        words.append((t, t + d, tok)); t += d
+    return out, words
+
+
 def duration(path: Path) -> float:
     r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                         str(path)], capture_output=True, text=True, check=True)

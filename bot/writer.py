@@ -126,7 +126,8 @@ def write_daily(items: list[tuple[str, list]]) -> list[dict]:
                   'JSON döndür: {"hook": "videonun ilk 3 saniyesinde söylenecek merak uyandıran tek cümle, en önemli '
                   'gelişmeyi ele vermeden ima etsin, <=90 karakter, abartı ve yalan yok", "items": [{"i": numara, '
                   '"worth": 1-10, "headline": "ekranda, sonucu söyleyen <=60 karakter", "tts": "seslendirme, tek '
-                  'kısa cümle, <=140 karakter, başlığı aynen tekrar etmesin"}]} (items her haber için sırayla)', 2000)
+                  'kısa cümle, <=140 karakter, başlığı aynen tekrar etmesin", "subject": "haberin merkezindeki kişi, kurum ya da '
+                  'yerin Türkçe Vikipedi madde adı; acı/afet haberinde boş bırak"}]} (items her haber için sırayla)', 2000)
     if raw:
         try:
             obj = json.loads(raw)
