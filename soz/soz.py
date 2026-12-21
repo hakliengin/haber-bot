@@ -21,7 +21,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 KOK = Path(__file__).resolve().parent
 VERI = KOK.parent / "data" / "soz.json"
 CIKTI = KOK.parent / "out" / "soz"
-H = {"User-Agent": "soz-sayfasi/1.0 (kitap alintilari)"}
+H = {"User-Agent": "soz-sayfasi/1.0 (https://github.com/hakliengin/haber-bot)"}   # Wikimedia iletişimli ad ister
 MODELLER = ["gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-3.1-flash-lite"]
 
 # Vikisöz'de taranacak sayfalar: kategoriler + dünya klasikleri (siyasetçi/gazeteci ağırlıklı kategoriler alınmaz)
@@ -92,7 +92,12 @@ def gemini(istem: str) -> dict | None:
 
 # ---------------------------------------------------------------- kaynak (Vikisöz)
 def _api(host: str = "tr.wikiquote.org", **p) -> dict:
-    return requests.get(f"https://{host}/w/api.php", params={"format": "json", **p}, headers=H, timeout=30).json()
+    for i in range(4):
+        r = requests.get(f"https://{host}/w/api.php", params={"format": "json", **p}, headers=H, timeout=30)
+        if r.ok and r.text.lstrip().startswith("{"):
+            return r.json()
+        print(f"  ! {host} {r.status_code}"); time.sleep(5 * (i + 1))
+    raise RuntimeError(f"{host} cevap vermedi")
 
 
 def sayfa_listesi(veri: dict) -> list[str]:
@@ -184,6 +189,77 @@ def soz_bul(veri: dict, deneme: int = 6) -> dict | None:
 
 
 # ---------------------------------------------------------------- görsel
+# Arka plan: telifi bitmiş ressam tabloları, karartılmış (kullanıcı 22.12). Kaynak: Vikimedya Commons.
+RESSAMLAR = {"hüzünlü": ["Isaac Levitan", "Caspar David Friedrich", "Vilhelm Hammershøi"],
+             "umutlu": ["Claude Monet", "Ivan Shishkin", "Albert Bierstadt"],
+             "karanlık": ["Ivan Aivazovsky", "Caspar David Friedrich", "Rembrandt", "Arkhip Kuindzhi"],
+             "sakin": ["Claude Monet", "Ivan Shishkin", "Osman Hamdi Bey"],
+             "tutkulu": ["Ivan Aivazovsky", "Vincent van Gogh"],
+             "düşünceli": ["Vilhelm Hammershøi", "Rembrandt", "Vincent van Gogh", "Osman Hamdi Bey"]}
+TABLO_YASAK = re.compile(r"(?i)nude|naked|akt|modell|bath|venus|crucif|martyr|massacre|abduct|death|dead|corpse|"
+                         r"battle|danaë|danae|susanna|bather|odalisque|lucretia|sketch|drawing|etching|letter|signature|page|"
+                         r"\bp\.|book|journal|обозрение|catalog|stamp|museum shop|frame|photo")
+
+
+def _commons(**p) -> dict:
+    return requests.get("https://commons.wikimedia.org/w/api.php", params={"format": "json", **p}, headers=H, timeout=60).json()
+
+
+def tablo_sec(duygu: str, tohum: str) -> dict | None:
+    r = random.Random(tohum)
+    for _ in range(4):
+        ressam = r.choice(RESSAMLAR.get(duygu, RESSAMLAR["düşünceli"]))
+        try:
+            j = _commons(action="query", list="search", srnamespace=6, srlimit=50, sroffset=r.choice([0, 50, 100]),
+                         srsearch=f'deepcat:"Paintings by {ressam}" filetype:bitmap')
+            soyad = re.sub(r"[^a-z]", "", ressam.split()[-1].lower().replace("ø", "o"))
+            ad = [x["title"] for x in j["query"]["search"] if not TABLO_YASAK.search(x["title"])
+                  and soyad[:6] in re.sub(r"[^a-z]", "", x["title"].lower().replace("ø", "o"))]
+            if not ad:
+                continue
+            dosya = r.choice(ad)
+            ii = list(_commons(action="query", titles=dosya, prop="imageinfo", iiprop="url|extmetadata|size",
+                               iiurlwidth=1200)["query"]["pages"].values())[0]["imageinfo"][0]
+        except Exception:  # noqa: BLE001
+            continue
+        if ii.get("width", 0) < 800:
+            continue
+        m = ii.get("extmetadata", {})
+        temiz = lambda k: re.sub(r"<[^>]+>|\s+", " ", (m.get(k) or {}).get("value", "")).strip()  # noqa: E731
+        ham = re.sub(r"<[^>]+>", "  ", (m.get("ObjectName") or {}).get("value", ""))
+        etiket = dict(re.findall(r'label QS:L(\w+),"([^"]+)"', ham))
+        ham = etiket.get("en") or next(iter(etiket.values()), "") or re.sub(r"(?:label|title) QS:\S+", "", ham)
+        parca = [p.strip(" «»\"") for p in re.split(r"\s{2,}|\n", ham) if p.strip()
+                 and not p.strip().endswith(":") and not p.strip().startswith("title QS")]
+        parca = [re.sub(r"^[A-Z][a-z]+:\s*", "", p) for p in parca]
+        latin = [p for p in parca if re.fullmatch(r"[\x20-\x7eÀ-ÿĞğŞşİıÖöÜüÇç’'–]+", p)]
+        baslik = (latin or parca or [re.sub(r"\.\w+$", "", dosya[5:])])[-1]
+        baslik = re.sub(r"\s+\d{3,}$", "", baslik)
+        baslik = re.sub(r"(?i)\s*(?:[-–,]|\bby\b)\s*(?:by\s+)?" + re.escape(ressam.split()[0]) + r".*$", "", baslik).strip(" -–,") or baslik
+        yil = re.search(r"1[2-8]\d\d|19[0-2]\d", temiz("DateTimeOriginal") + " " + dosya)
+        return {"url": ii["thumburl"], "ad": f"{ressam}, {baslik[:90]}" + (f" ({yil.group()})" if yil else "")}
+    return None
+
+
+def _tablo_zemin(t: dict) -> Image.Image | None:
+    try:
+        b = requests.get(t["url"], headers=H, timeout=60).content
+        im = Image.open(__import__("io").BytesIO(b)).convert("RGB")
+    except Exception:  # noqa: BLE001
+        return None
+    w, h = im.size
+    im = im.crop((int(w * .04), int(h * .04), int(w * .96), int(h * .96)))   # tarama kenarı/çerçeve izi gitsin
+    w, h = im.size
+    o = max(W / w, Hh / h)
+    im = im.resize((int(w * o) + 1, int(h * o) + 1), Image.LANCZOS)
+    w, h = im.size
+    im = im.crop(((w - W) // 2, (h - Hh) // 2, (w - W) // 2 + W, (h - Hh) // 2 + Hh)).filter(ImageFilter.GaussianBlur(4))
+    im = Image.blend(Image.new("RGB", (W, Hh), (0, 0, 0)), im, 0.22)          # belli belirsiz
+    golge = Image.new("L", (W, Hh), 0)
+    ImageDraw.Draw(golge).ellipse((-W * 0.3, -Hh * 0.25, W * 1.3, Hh * 1.25), fill=255)
+    return Image.composite(im, Image.new("RGB", (W, Hh), (0, 0, 0)), golge.filter(ImageFilter.GaussianBlur(160)))
+
+
 def _font(boy: int, italik: bool = False, kalin: str = "Medium") -> ImageFont.FreeTypeFont:
     f = ImageFont.truetype(str(KOK / "fonts" / ("Lora-Italic.ttf" if italik else "Lora.ttf")), boy)
     try:
@@ -239,7 +315,8 @@ def _vurgulu_yaz(d, satirlar, f, y, vurgu, satir_ara):
 
 def kart(s: dict, hesap: str = "") -> list[str]:
     CIKTI.mkdir(parents=True, exist_ok=True)
-    img = _zemin(s["id"]); d = ImageDraw.Draw(img)
+    taban = _tablo_zemin(s["tablo"]) if s.get("tablo") else None
+    img = (taban or _zemin(s["id"])).copy(); d = ImageDraw.Draw(img)
     boy = 64
     while True:                                           # söz alana sığana kadar küçült
         f = _font(boy)
@@ -259,7 +336,7 @@ def kart(s: dict, hesap: str = "") -> list[str]:
         d.text(((W - d.textlength(hesap, font=fh)) / 2, Hh - 80), hesap, font=fh, fill=(110, 108, 100))
     p1 = str(CIKTI / f"{s['id']}_1.jpg"); img.save(p1, quality=93)
 
-    img2 = _zemin(s["id"]); d2 = ImageDraw.Draw(img2)  # 2. sayfa: yorum
+    img2 = (taban or _zemin(s["id"])).copy(); d2 = ImageDraw.Draw(img2)  # 2. sayfa: yorum
     fy = _font(50, italik=True, kalin="Regular")
     sy = _satirla(d2, s["yorum"], fy, W - 220)
     y = (Hh - len(sy) * 74) // 2
@@ -282,7 +359,8 @@ ETIKET = "#kitap #alıntı #edebiyat #felsefe #şiir #kitapalıntıları #günü
 def aciklama(s: dict) -> str:
     imza = "— " + s["yazar"] + (f", {s['eser']}" if s.get("eser") and s["eser"] != s["yazar"] else "")
     tema = re.sub(r"\W", "", (s.get("tema") or "").lower())
-    return f"“{s['soz']}”\n\n{imza}\n\n{s.get('yorum', '')}\n\n{ETIKET}" + (f" #{tema}" if tema else "")
+    arka = f"\n\nArka plan: {s['tablo']['ad']}" if s.get("tablo") else ""
+    return f"“{s['soz']}”\n\n{imza}\n\n{s.get('yorum', '')}{arka}\n\n{ETIKET}" + (f" #{tema}" if tema else "")
 
 
 def calis() -> None:
@@ -328,6 +406,7 @@ def calis() -> None:
             continue
         veri["kullanilan"].append(s["id"])
         s["t"] = time.time()
+        s["tablo"] = tablo_sec(s["duygu"], s["id"])
         ref = "s" + s["id"]
         publish.ask_approval(ref, aciklama(s) + f"\n\n(duygu: {s['duygu']} · kaynak: {s['kaynak']})", kart(s, HESAP))
         veri["bekleyen"][ref] = s
