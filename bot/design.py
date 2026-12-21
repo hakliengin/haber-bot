@@ -196,6 +196,7 @@ def news_card(story_id: str, category: str, headline: str, body: str, sources: l
 
 def quake_card(qid: str, mag: float, place: str, depth: float, ts: float) -> list[str]:
     color = T["category_colors"]["deprem"]
+    OUT.mkdir(exist_ok=True)                               # GitHub'da out/ yok (21.12: Van 5,4 bu yüzden paylaşılamadı)
     img, d = base(W, H)
     d.rectangle((0, 0, W, 14), fill=color)
     chip(d, (70, 90), "DEPREM", color)
