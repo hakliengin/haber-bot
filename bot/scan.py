@@ -94,6 +94,23 @@ COLD = ["burç", "tarif", "galeri", "foto", "izle", "reklam", "kampanya", "indir
         "rüya", "hava durumu", "namaz vakti", "şans oyunu", "milli piyango sonuç", "puan durumu"]
 
 
+# Rutin piyasa fiyatı (kullanıcı 21.12): "gram altın kaç TL", "dolar güne nasıl başladı" gelmesin;
+# ani ve büyük hareket (rekor, sert düşüş, çakıldı) gelir. Gemini'ye hiç sorulmaz.
+MARKET = ["altın", "dolar", "euro", "sterlin", "borsa", "bist", "bitcoin", "kripto", "gümüş", "döviz", "kur"]
+_SUF = ["", "ı", "i", "u", "ın", "in", "un", "da", "de", "dan", "den", "a", "e", "ya", "ye", "yu", "nun", "nın", "lar", "ları"]
+MARKET_WORDS = {w + s for w in MARKET for s in _SUF} | {"altını", "altının", "doları", "doların", "kuru", "kurlar", "kurları"}
+ROUTINE = ["kaç tl", "ne kadar", "güncel", "fiyatı", "fiyatları", "satılıyor", "güne", "açıldı", "kapattı",
+           "seyrediyor", "işlem görüyor", "bugün", "anlık", "yükselişte", "düşüşte", "kaç lira", "kuru"]
+SHOCK = ["rekor", "sert", "çakıldı", "uçtu", "tarihi", "çöktü", "zirve", "dibe", "devre kesici", "panik", "kriz"]
+
+
+def routine_price(title: str) -> bool:
+    t = tr_lower(title)
+    words = set(re.findall(r"[\wçğıöşü]+", t))
+    market = bool(words & MARKET_WORDS)
+    return market and any(k in t for k in ROUTINE) and not any(k in t for k in SHOCK)
+
+
 # Aynı olayın yeni haberi sayılan gelişmeler: kayıp çocuk haberinden sonra "bulundu" ayrıca paylaşılır
 DEVELOP = ["bulundu", "hayatını kaybetti", "öldü", "can verdi", "yakalandı", "gözaltı", "tutuklandı", "serbest",
            "kurtarıldı", "istifa", "imzalandı", "iptal", "ertelendi", "sona erdi", "kabul edildi", "reddedildi",
