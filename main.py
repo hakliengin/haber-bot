@@ -136,7 +136,7 @@ def prepare_instant() -> None:
         files = design.news_card(st["id"], st["category"], w["headline"], w["body"], names,
                                  breaking=urgent, photo=ph and ph["image"])
         cap = caption(w["headline"], w["detail"], names, st["category"])
-        enqueue(st["id"], "carousel", f"{cap}\n\n{ph['credit']}" if ph else cap, files)
+        enqueue(st["id"], "carousel", cap, files)
         mark(st["id"], "queued")
         sent += 1
         if not approval or sent >= 5:                      # onaysız: tur başına 1; onaylı: en fazla 5
@@ -267,11 +267,10 @@ def cmd_daily() -> None:
         texts.pop()
     if len(texts) < cfg["min_items"]:
         print(f"Günlük özet yapılmadı: sadece {len(texts)} değerli haber var."); return
-    credits = []
     for t in texts:                                        # her habere serbest lisanslı fotoğraf (varsa)
         ph = None if t.get("category") == "deprem" else photo.find(t.get("subject"))
         if ph:
-            t["photo"] = ph["image"]; credits.append(ph["credit"])
+            t["photo"] = ph["image"]
     segs = video.daily_segments(texts)
     need = sum(len(s["tts"]) for s in segs)
     if need > tts.budget_left():
@@ -280,7 +279,7 @@ def cmd_daily() -> None:
         print("Günlük özet yapılmadı: Azure ses anahtarı GitHub'a eklenmemiş."); return
     path, chars = video.render(segs, f"daily_{time.strftime('%Y%m%d')}")
     cap = "Dün Türkiye'de neler oldu?\n\n" + "\n".join(
-        f"{i}. {t['headline']}" for i, t in enumerate(texts, 1)) + ("\n\n" + "\n".join(credits) if credits else "")
+        f"{i}. {t['headline']}" for i, t in enumerate(texts, 1))
     ref = f"daily{time.strftime('%Y%m%d')}"
     if db().execute("SELECT 1 FROM queue WHERE ref=?", (ref,)).fetchone():   # aynı gün yeniden yapıldıysa
         ref += time.strftime("_%H%M")
