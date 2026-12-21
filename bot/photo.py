@@ -1,7 +1,8 @@
 """Haber kartı için serbest lisanslı fotoğraf (Vikipedi / Wikimedia Commons, ücretsiz, anahtarsız).
 
-Yalnızca kamu malı, CC0, CC BY ve CC BY-SA kabul edilir. Yalnız yüksek çözünürlük (en az 1080 geniş);
-açıklamaya fotoğraf bilgisi yazılmaz (kullanıcı 21.12). Bulunamazsa kart düz zeminle hazırlanır."""
+Yalnızca kamu malı, CC0, CC BY ve CC BY-SA kabul edilir. Yalnız yüksek çözünürlük (en az 1080 geniş).
+CC BY / BY-SA fotoğrafta fotoğrafçı adı ve lisans açıklamanın EN SONUNA yazılır (lisans şartı; kullanıcı 21.12:
+link yok, açıklamaya). Pixabay ve kamu malında yazılmaz. Bulunamazsa kart düz zeminle hazırlanır."""
 from __future__ import annotations
 
 import io
@@ -112,21 +113,39 @@ def _good(img: Image.Image) -> bool:
     return img.width >= MIN_W and min(img.size) >= MIN_SIDE  # kart 1080 geniş: daha darı bulanık olur
 
 
+def _credit(meta: dict, lic: str, name: str) -> str:
+    """CC BY / CC BY-SA fotoğrafçının adının yazılmasını şart koşar; kamu malı ve CC0'da gerek yok.
+    Ad yoksa (ör. kırpılmış kopya) dosyanın Commons adı yazılır: bulunabilsin."""
+    if re.match(r"(cc0|public domain|pd\b)", lic, re.I):
+        return ""
+    who = ""
+    for k in ("Attribution", "Artist"):
+        who = clean_html(meta.get(k, {}).get("value", "")).strip()
+        if who:
+            break
+    if not who:
+        who = "dosya " + re.sub(r"\.jpe?g$", "", name, flags=re.I).replace("_", " ")
+    return f"📷 Fotoğraf: {who[:80]} / Wikimedia Commons ({lic})"
+
+
 def _commons_images(names: list[str]):
+    """(görsel, kaynak satırı) üretir."""
     for name in dict.fromkeys(names):
         if not re.search(r"\.jpe?g$", name, re.I):          # logo/harita (svg, png) fotoğraf sayılmaz
             continue
         try:
             info = _query("commons.wikimedia.org", titles=f"File:{name}", prop="imageinfo",
                           iiprop="url|extmetadata", iiurlwidth=1920).get("imageinfo", [{}])[0]
-            if not FREE.match(info.get("extmetadata", {}).get("LicenseShortName", {}).get("value", "")):
+            meta = info.get("extmetadata", {})
+            lic = meta.get("LicenseShortName", {}).get("value", "")
+            if not FREE.match(lic):
                 continue
             img = Image.open(io.BytesIO(_get(info.get("thumburl") or info["url"]).content)).convert("RGB")
         except Exception as e:  # noqa: BLE001
             print(f"  ! fotoğraf ({name}): {type(e).__name__}")
             continue
         if _good(img):
-            yield img
+            yield img, _credit(meta, lic, name)
 
 
 def _url_images(urls: list[str]):
@@ -137,7 +156,7 @@ def _url_images(urls: list[str]):
             print(f"  ! görsel indirilemedi: {type(e).__name__}")
             continue
         if _good(img):
-            yield img
+            yield img, ""                                     # Pixabay: kaynak yazmak gerekmez
 
 
 def candidates(w: dict):
@@ -156,9 +175,9 @@ def candidates(w: dict):
 
 def for_story(w: dict, skip: int = 0) -> dict | None:
     """skip: kaç aday atlanacak (kullanıcı fotoğrafı beğenmediyse). Aday kalmazsa None: fotoğrafsız kart."""
-    for i, img in enumerate(candidates(w)):
+    for i, (img, credit) in enumerate(candidates(w)):
         if i >= skip:
-            return {"image": img, "credit": ""}
+            return {"image": img, "credit": credit}
     return None
 
 
@@ -168,6 +187,6 @@ def find(subject: str | None) -> dict | None:
 
 
 def find_scene(keywords: str | None) -> dict | None:
-    for img in _commons_images(_scene_names((keywords or "").strip())) if keywords else ():
-        return {"image": img, "credit": ""}
+    for img, credit in _commons_images(_scene_names((keywords or "").strip())) if keywords else ():
+        return {"image": img, "credit": credit}
     return None
