@@ -209,21 +209,17 @@ def render(segments: list[dict], name: str) -> tuple[Path, int]:
 
 
 def daily_segments(items: list[dict]) -> list[dict]:
-    """items önem sırasına göre gelir. Sonuna kadar izletmek için geri sayım: en önemlisi en sonda."""
+    """Sade gündem özeti: önem sırasıyla, gösteriş ve merak cümlesi yok. Haber sayısı güne göre değişir."""
     day = datetime.now(TZ) - timedelta(days=1)
     months = "Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık".split()
     date = f"{day.day} {months[day.month - 1]} {day.year}"
-    hook = next((it.get("hook") for it in items if it.get("hook")), "") or \
-        f"Dün {len(items)} önemli gelişme vardı. En önemlisi sonda."
-    segs = [{"kind": "intro", "title": "Dün neler oldu?", "sub": date, "tts": hook}]
-    n = len(items)
-    for i, it in enumerate(reversed(items)):
-        rank = n - i                                       # 7, 6, ... 1
-        tts = it["tts"] if rank > 1 else f"Ve dünün en önemli gelişmesi. {it['tts']}"
-        segs.append({"kind": "item", "num": rank, "title": it["headline"], "category": it.get("category"),
-                     "tts": tts, "photo": it.get("photo")})
-    segs.append({"kind": "outro", "title": "Yarın sabah yine buradayız",
-                 "sub": SETTINGS["account_name"], "tts": "Yarın sabah yine buradayız. Takipte kalın."})
+    segs = [{"kind": "intro", "title": "Dün neler oldu?", "sub": date,
+             "tts": f"{date}. Türkiye gündeminin özeti."}]
+    for i, it in enumerate(items, 1):
+        segs.append({"kind": "item", "num": i, "title": it["headline"], "category": it.get("category"),
+                     "tts": it["tts"], "photo": it.get("photo")})
+    segs.append({"kind": "outro", "title": "Dünün özeti bu kadar",
+                 "sub": SETTINGS["account_name"], "tts": "Dünün özeti bu kadar."})
     return segs
 
 

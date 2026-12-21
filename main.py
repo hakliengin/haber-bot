@@ -185,13 +185,13 @@ def cmd_run() -> None:
 def cmd_daily() -> None:
     from bot import tts
     cfg = SETTINGS["daily"]
-    cands = [s for s in top_stories(hours=26, limit=cfg["max_items"] * 2)
+    cands = [s for s in top_stories(hours=26, limit=cfg["candidates"])
              if s["score"] >= cfg["min_score"] and s["publishers"] >= cfg["min_publishers"]]
     items = [(s["title"], sources_of(s["id"])) for s in cands]
     texts = writer.write_daily(items) if items else []     # TEK yapay zekâ çağrısı (+ değer puanları)
     for t, s in zip(texts, cands):
         t["category"] = s["category"]
-    texts = [t for t in texts if worth_ok(t)][:cfg["max_items"]]
+    texts = sorted((t for t in texts if worth_ok(t)), key=lambda t: -(t.get("worth") or 0))[:cfg["max_items"]]
     if len(texts) < cfg["min_items"]:
         print(f"Günlük özet yapılmadı: sadece {len(texts)} değerli haber var."); return
     credits = []
@@ -203,8 +203,10 @@ def cmd_daily() -> None:
     need = sum(len(s["tts"]) for s in segs)
     if need > tts.budget_left():
         print(f"Azure karakter bütçesi yetmiyor ({need} > {tts.budget_left()})"); return
+    if not tts.ready():
+        print("Günlük özet yapılmadı: Azure ses anahtarı GitHub'a eklenmemiş."); return
     path, chars = video.render(segs, f"daily_{time.strftime('%Y%m%d')}")
-    cap = "Dün Türkiye'de neler oldu? Öne çıkan gelişmeler:\n\n" + "\n".join(
+    cap = "Dün Türkiye'de neler oldu?\n\n" + "\n".join(
         f"{i}. {t['headline']}" for i, t in enumerate(texts, 1)) + ("\n\n" + "\n".join(credits) if credits else "")
     enqueue(f"daily{time.strftime('%Y%m%d')}", "reel", cap, [str(path)], chars)
     process_queue()

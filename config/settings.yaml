@@ -20,8 +20,9 @@ publish:
   approval_mode: true      # true: paylaşmadan önce onay bekler (başlangıç için önerilir)
 
 daily:
-  max_items: 7             # ~1 dakika
-  min_items: 4             # bundan az değerli haber varsa özet yine yapılır ama kısa olur
+  max_items: 12            # güne göre 3-12 haber; sakin günde az, yoğun günde çok
+  min_items: 3
+  candidates: 30           # Gemini'ye tek seferde sorulan aday sayısı
   min_score: 30
   min_publishers: 2
   min_worth: 6             # günlük özete girmek için yapay zekâ haber değeri puanı
@@ -49,8 +50,7 @@ theme:                     # kullanıcının tasarımı: koyu mürekkep lacivert
 
 tts:
   provider: azure
-  voice: "tr-TR-EmelNeural"   # alternatif: tr-TR-AhmetNeural
-  free_voice: "tr-TR-AhmetNeural"   # Azure anahtarı yokken kullanılan ücretsiz ses
+  voice: "tr-TR-AhmetNeural"   # Azure sesi; alternatif: tr-TR-EmelNeural
   rate: "+8%"
   monthly_char_budget: 480000  # ücretsiz 500 bin; güvenlik payı
 

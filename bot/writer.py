@@ -122,9 +122,8 @@ def write_daily(items: list[tuple[str, list]]) -> list[dict]:
     """Günlük özet: tüm haberler TEK çağrıda (token tasarrufu)."""
     block = "\n\n".join(f"#{i+1}\n{_facts(src, 3)}" for i, (_, src) in enumerate(items))
     raw = _gemini(f"{RULES}\n{WORTH}\n{STYLE}\nAşağıda dünün aday haberleri var; 1 dakikalık 'Dün neler oldu' "
-                  f"Reels'i için yaz. Dil sohbet gibi akıcı ama tarafsız olsun.\n{block}\n"
-                  'JSON döndür: {"hook": "videonun ilk 3 saniyesinde söylenecek merak uyandıran tek cümle, en önemli '
-                  'gelişmeyi ele vermeden ima etsin, <=90 karakter, abartı ve yalan yok", "items": [{"i": numara, '
+                  f"Reels'i için yaz. Dil sade, akıcı ve tarafsız olsun; merak uyandırma ya da abartı yok.\n{block}\n"
+                  'JSON döndür: {"items": [{"i": numara, '
                   '"worth": 1-10, "headline": "ekranda, sonucu söyleyen <=60 karakter", "tts": "seslendirme, tek '
                   'kısa cümle, <=140 karakter, başlığı aynen tekrar etmesin", "subject": "haberin merkezindeki kişi, kurum ya da '
                   'yerin Türkçe Vikipedi madde adı; acı/afet haberinde boş bırak"}]} (items her haber için sırayla)', 2000)
@@ -133,8 +132,6 @@ def write_daily(items: list[tuple[str, list]]) -> list[dict]:
             obj = json.loads(raw)
             lst = obj.get("items") if isinstance(obj, dict) else obj
             if isinstance(lst, list) and len(lst) == len(items):
-                if isinstance(obj, dict) and lst:
-                    lst[0]["hook"] = str(obj.get("hook") or "")
                 for d in lst:
                     d["worth"] = int(d.get("worth") or 0)
                 return lst
