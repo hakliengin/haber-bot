@@ -180,6 +180,9 @@ def cluster() -> int:
             stories[r["story"]] = {"norms": [a["norm"] for a in arts], "arts": arts}
 
     done = {r["id"] for r in con.execute("SELECT id FROM stories WHERE status!='new'")}
+    # Botun kendi elediği (skipped) olay kapalıdır: yeni haber ona katılmaz, kendi olayını kurar.
+    # Önceden her yeni haber eski, elenmiş benzer olaya katılıyor ve hiç "yeni olay" çıkmıyordu (21.12)
+    skipped = {r["id"] for r in con.execute("SELECT id FROM stories WHERE status='skipped'")}
 
     def separate(sid: str, title: str) -> bool:            # paylaşılmış olayın yeni gelişmesi ayrı haberdir
         return sid in done and new_development(title, [x["title"] for x in stories[sid]["arts"]])
@@ -189,6 +192,8 @@ def cluster() -> int:
             continue
         best, best_s = None, 0.0
         for sid, st in stories.items():
+            if sid in skipped:
+                continue
             sc = max(fuzz.token_set_ratio(a["norm"], n) for n in st["norms"][-6:])
             if sc > best_s and not (sc >= cfg["match_threshold"] and separate(sid, a["title"])):
                 best, best_s = sid, sc
@@ -200,7 +205,7 @@ def cluster() -> int:
             stories[sid] = {"norms": [a["norm"]], "arts": [a]}
         con.execute("UPDATE articles SET story=? WHERE id=?", (sid, a["id"]))
 
-    _merge_similar(con, stories, done)
+    _merge_similar(con, stories, done, skipped)
     verified = 0
     for sid, st in stories.items():
         arts = st["arts"]
@@ -227,7 +232,7 @@ def _keywords(norm: str) -> set[str]:
     return {w[:5] for w in norm.split() if len(w) >= 3}   # kök yaklaşımı: ilk 5 harf
 
 
-def _merge_similar(con, stories: dict, done: set) -> None:
+def _merge_similar(con, stories: dict, done: set, skipped: set = frozenset()) -> None:
     """Aynı olayı farklı kelimelerle anlatan grupları birleştir: anahtar kök kelimelerin
     en az yarısı ve en az 3 tanesi ortaksa aynı olaydır."""
     ids = sorted(stories, key=lambda k: -len(stories[k]["arts"]))
@@ -236,7 +241,7 @@ def _merge_similar(con, stories: dict, done: set) -> None:
             continue
         ka = set().union(*(_keywords(n) for n in stories[a]["norms"]))
         for b in ids[i + 1:]:
-            if b not in stories:
+            if b not in stories or (a in skipped) != (b in skipped):   # elenmiş olay yeni olayı yutmasın
                 continue
             kb = set().union(*(_keywords(n) for n in stories[b]["norms"]))
             common = len(ka & kb)
@@ -290,9 +295,10 @@ def stale_event(title: str, max_age_h: float = 10) -> bool:
 
 
 def already_covered(title: str, hours: float = 24) -> bool:
-    """Son X saatte kuyruğa alınmış/paylaşılmış bir olayla aynı mı? (tekrar paylaşımı önler)"""
+    """Son X saatte kullanıcıya gönderilmiş bir olayla aynı mı? (tekrar göndermeyi önler)
+    Botun elediği (skipped) olaylar sayılmaz: onlar yeni haberi engellemesin."""
     k = _keywords(normalize_title(title))
-    for r in db().execute("SELECT title FROM stories WHERE status!='new' AND last_seen>=?",
+    for r in db().execute("SELECT title FROM stories WHERE status NOT IN ('new','skipped') AND last_seen>=?",
                           (time.time() - hours * 3600,)):
         kr = _keywords(normalize_title(r["title"]))
         common = len(k & kr)
