@@ -5,6 +5,7 @@ açıklamaya fotoğraf bilgisi yazılmaz (kullanıcı 21.12). Bulunamazsa kart d
 from __future__ import annotations
 
 import io
+import json
 import os
 import re
 import time
@@ -101,13 +102,23 @@ def find_pixabay(keywords: str | None) -> dict | None:
     key, keywords = os.environ.get("PIXABAY_API_KEY"), (keywords or "").strip()
     if not (key and keywords):
         return None
+    # Şartlar (pixabay.com/api/docs, 21.12.2026): arama 24 saat önbellekte tutulur; görsel indirilip karta
+    # gömülür (Pixabay adresine kalıcı bağlantı yok); dakikada en çok 100 istek; q en çok 100 karakter.
+    from .core import db
+    q = keywords[:100].lower()
     try:
-        r = requests.get("https://pixabay.com/api/", headers=UA, timeout=25, params={
-            "key": key, "q": keywords[:100], "image_type": "photo", "safesearch": "true",
-            "min_width": MIN_W, "min_height": MIN_SIDE, "per_page": 10, "order": "popular"})
-        r.raise_for_status()
-        for h in r.json().get("hits", []):
-            img = Image.open(io.BytesIO(_get(h["largeImageURL"]).content)).convert("RGB")   # en çok 1280 geniş
+        row = db().execute("SELECT urls FROM pixabay WHERE q=? AND ts>=?", (q, time.time() - 86400)).fetchone()
+        if row:
+            urls = json.loads(row[0])
+        else:
+            r = requests.get("https://pixabay.com/api/", headers=UA, timeout=25, params={
+                "key": key, "q": q, "image_type": "photo", "safesearch": "true", "orientation": "horizontal",
+                "min_width": MIN_W, "min_height": MIN_SIDE, "per_page": 10, "order": "popular"})
+            r.raise_for_status()
+            urls = [h["largeImageURL"] for h in r.json().get("hits", [])]   # yatay: 1280 geniş
+            db().execute("INSERT OR REPLACE INTO pixabay VALUES(?,?,?)", (q, time.time(), json.dumps(urls))).connection.commit()
+        for u in urls[:5]:
+            img = Image.open(io.BytesIO(_get(u).content)).convert("RGB")
             if img.width >= MIN_W and min(img.size) >= MIN_SIDE:
                 return {"image": img, "credit": ""}
         return None

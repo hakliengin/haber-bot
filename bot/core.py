@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS queue(
 CREATE TABLE IF NOT EXISTS ai_calls(ts REAL);   -- anlık haber için yapılan Gemini çağrıları
 CREATE TABLE IF NOT EXISTS written(story TEXT PRIMARY KEY, worth INT, data TEXT);   -- Gemini'nin yazdığı, sırada bekleyen
 CREATE TABLE IF NOT EXISTS daily_tried(day TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS pixabay(q TEXT PRIMARY KEY, ts REAL, urls TEXT);  -- Pixabay şartı: arama 24 saat önbellekte
 CREATE TABLE IF NOT EXISTS posts(
   id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, ref TEXT, ts REAL, media_id TEXT, chars INT DEFAULT 0);
 """
