@@ -331,6 +331,7 @@ def process_queue() -> None:
         except Exception as e:  # noqa: BLE001
             print(f"  ! paylaşım hatası {row['ref']}: {e}")
             con.execute("UPDATE queue SET status='failed' WHERE ref=?", (row["ref"],)); con.commit()
+            publish.notify(f"⚠️ Onayladığın paylaşım yapılamadı ({row['ref']}): {str(e)[:150]}")
 
 
 # ---------- Komutlar ----------
@@ -352,6 +353,12 @@ def cmd_loop() -> None:
     from bot.design import TZ
     end = time.time() + SETTINGS["loop"]["minutes"] * 60
     last_special = 0.0
+    # Kart ve videolar (out/) artık veritabanıyla birlikte saklanıyor: yeniden başlamada onay bekleyen dosya
+    # kayboluyordu (21.12). Saklanan klasör şişmesin: 2 günden eski dosyalar silinir.
+    from bot.core import OUT
+    for f in OUT.glob("**/*"):
+        if f.is_file() and time.time() - f.stat().st_mtime > 2 * 86400:
+            f.unlink(missing_ok=True)
     while time.time() < end:
         start = time.time()
         for name, fn in [("tarama", cmd_run)]:
