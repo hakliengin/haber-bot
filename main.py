@@ -451,7 +451,7 @@ def cmd_daily() -> None:
     texts = ok
     texts = sorted((t for t in texts if worth_ok(t)), key=lambda t: -(t.get("worth") or 0))[:cfg["max_items"]]
     limit = cfg.get("max_seconds", 115)                    # en önemsizden kırp
-    while len(texts) > cfg["min_items"] and 8 + sum(len(t["tts"]) / 15 + 0.8 for t in texts) > limit:
+    while len(texts) > cfg["min_items"] and 8 + sum(len(t["tts"]) / 16.5 + 0.7 for t in texts) > limit:
         texts.pop()
     if len(texts) < cfg["min_items"]:
         print(f"Günlük özet yapılmadı: sadece {len(texts)} değerli haber var."); return
