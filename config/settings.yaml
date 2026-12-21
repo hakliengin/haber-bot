@@ -10,7 +10,7 @@ verify:
 publish:
   # Doğrulanmış (en az 2 yayıncı) her haber adaydır; Gemini önem sırası verir, en önemlisi önce paylaşılır
   min_score: 15            # bunun altı (burç, tarif, tık tuzağı) Gemini'ye hiç sorulmaz
-  min_worth: 4             # Gemini paylaşım değeri (1-10); 4 altı kullanıcıya gelmez (21.12: 7, 6 ve 5 çok az haber getirdi)
+  min_worth: 1             # PUAN ELEMESİ YOK (kullanıcı 21.12): puanlanan her haber onaya gelir, karar kullanıcının; sistem onay/redden öğrenir
   taste_since: 1797862116      # zevk öğrenmesi bu andan sonraki onay/redlere bakar (21.12 kullanıcı: sıfırdan öğrensin)
   urgent_worth: 9          # bu ve üstü "son dakika": sıra ve ara beklemez
   max_ai_per_day: 300      # anlık haber için günlük Gemini çağrısı (21.12: 120 ve saatte 15 haberleri tıkadı; bot artık Reels yapmıyor)
