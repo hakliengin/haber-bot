@@ -98,16 +98,17 @@ W, H = 1080, 1350
 
 
 def _paste_photo(img: Image.Image, photo: Image.Image, text_top: int) -> None:
-    """Fotoğrafı üst bölüme kırparak yerleştir, metne doğru zemin rengine erit."""
-    h = min(H, text_top + 60)
+    """Fotoğraf tüm kartı kaplar; yazının olduğu alt kısım koyu zemine doğru kararır."""
     # Dikey portrelerde yüz üsttedir: kırpmayı yukarıya yakın tut
-    ph = ImageOps.fit(photo, (W, h), Image.LANCZOS, centering=(0.5, 0.15 if photo.height > photo.width else 0.5))
-    fade0, fade1 = text_top - 330, text_top - 20
-    mask = Image.new("L", (1, h))
-    for yy in range(h):
+    ph = ImageOps.fit(photo.convert("RGB"), (W, H), Image.LANCZOS,
+                      centering=(0.5, 0.15 if photo.height > photo.width else 0.4))
+    img.paste(ph, (0, 0))
+    fade0, fade1 = text_top - 420, text_top - 40
+    mask = Image.new("L", (1, H))
+    for yy in range(H):
         t = min(1.0, max(0.0, (yy - fade0) / (fade1 - fade0)))
-        mask.putpixel((0, yy), round(255 * (1 - t * t * (3 - 2 * t))))
-    img.paste(ph, (0, 0), mask.resize((W, h)))
+        mask.putpixel((0, yy), round(25 + 215 * t * t * (3 - 2 * t)))   # üstte hafif, yazı altında koyu
+    img.paste(Image.new("RGB", (W, H), T["bg"]), (0, 0), mask.resize((W, H)))
 
 
 def news_card(story_id: str, category: str, headline: str, body: str, sources: list[str],
