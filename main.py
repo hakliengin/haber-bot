@@ -127,7 +127,7 @@ def rank_new() -> None:
     taste = None
     calls = lambda sec: con.execute("SELECT COUNT(*) FROM ai_calls WHERE ts>=?", (now - sec,)).fetchone()[0]  # noqa: E731
     pool = top_stories(hours=6, limit=60, only_new=True)
-    st6 = con.execute("SELECT status, COUNT(*) FROM stories WHERE verified=1 AND first_seen>=? GROUP BY status",
+    st6 = con.execute("SELECT status, COUNT(*) FROM stories WHERE verified=1 AND last_seen>=? GROUP BY status",
                       (now - 6 * 3600,)).fetchall()
     print(f"  Son 6 saatin doğrulanmış olayları: {dict((r[0], r[1]) for r in st6)}; puanlanacak yeni: {len(pool)}")
     for st in pool:
@@ -251,7 +251,7 @@ def prepare_instant() -> None:
     n, last = con.execute("SELECT COUNT(*), MAX(ts) FROM queue WHERE kind!='reel' AND ts>=?", (time.time() - 86400,)).fetchone()
     sent = 0
     for st in con.execute("""SELECT s.*, w.worth, w.data FROM stories s JOIN written w ON w.story=s.id
-            WHERE s.status='new' AND s.first_seen>=? ORDER BY w.worth DESC, s.score DESC""", (time.time() - 6 * 3600,)).fetchall():
+            WHERE s.status='new' AND s.last_seen>=? ORDER BY w.worth DESC, s.score DESC""", (time.time() - 6 * 3600,)).fetchall():
         urgent = st["worth"] >= cfg["urgent_worth"]        # çok önemli haber sıra ve ara beklemez
         q0, q1 = cfg.get("quiet_hours", [0, 0])
         night = q0 <= time.localtime().tm_hour < q1          # gece: takipçiyi rahatsız etme
