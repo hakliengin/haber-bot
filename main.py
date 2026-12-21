@@ -47,12 +47,27 @@ def mark(story_id: str, status: str) -> None:
 
 
 # ---------- Hazırlık ----------
+_afad_fail = 0                                         # AFAD'ın üst üste cevap vermediği tur sayısı
+
+
 def prepare_quakes(max_age: int = 3 * 3600) -> list:
     """Yeni büyük depremlerin kartını hazırlayıp kuyruğa ekler; eklenen ref'leri döndürür."""
     refs = []
     try:
-        from bot.quake import fetch_quakes, pending_big_quakes
-        fetch_quakes(1)
+        from bot.quake import fetch_emsc, fetch_quakes, pending_big_quakes
+        global _afad_fail
+        try:
+            fetch_quakes(1)
+            if _afad_fail >= 10:
+                publish.notify("AFAD yeniden cevap veriyor.")
+            _afad_fail = 0
+        except Exception as e:  # noqa: BLE001
+            _afad_fail += 1
+            print(f"  ! AFAD cevap vermedi ({_afad_fail}. kez): {type(e).__name__}: {str(e)[:120]}", flush=True)
+            if _afad_fail == 10:
+                publish.notify("Uyarı: AFAD 10 kez üst üste cevap vermedi; depremler EMSC'den izleniyor.")
+        if _afad_fail:                                     # AFAD yoksa yedek kaynak (aynı deprem iki kez eklenmez)
+            fetch_emsc(1)
         for q in pending_big_quakes(max_age):
             files = design.quake_card(q["id"], q["mag"], q["place"], q["depth"], q["ts"])
             mag, dep = f"{q['mag']:.1f}".replace(".", ","), f"{q['depth']:.1f}".replace(".", ",")
@@ -63,7 +78,7 @@ def prepare_quakes(max_age: int = 3 * 3600) -> list:
             db().execute("UPDATE quakes SET status='queued' WHERE id=?", (q["id"],)).connection.commit()
             refs.append(f"q{q['id']}")
     except Exception as e:  # noqa: BLE001
-        print(f"  ! deprem kontrolü: {e}")
+        print(f"  ! deprem kontrolü: {type(e).__name__}: {e}", flush=True)
     return refs
 
 
@@ -79,7 +94,8 @@ def cmd_watch_quakes() -> None:
                 try:
                     _publish(row)
                 except Exception as e:  # noqa: BLE001
-                    print(f"  ! paylaşım hatası {ref}: {e}")
+                    print(f"  ! paylaşım hatası {ref}: {e}", flush=True)
+                    publish.notify(f"Deprem kartı paylaşılamadı ({ref}): {str(e)[:200]}")
             else:
                 publish.notify("Deprem kartı hazır (otomatik deprem paylaşımı kapalı):\n\n" + row["caption"],
                                json.loads(row["files"]))
