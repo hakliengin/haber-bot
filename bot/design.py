@@ -135,7 +135,8 @@ def news_card(story_id: str, category: str, headline: str, body: str, sources: l
         _paste_photo(img, photo, y)
     else:
         y = 250 + max(0, (bottom - 250 - block_h) // 2)
-    if breaking:
+    if breaking:                                           # şerit yalnız son dakikada (kırmızı); deprem kartı ayrı (sarı)
+        d.rectangle((0, 0, W, 14), fill=T["accent"])
         cy = y - 90 if photo else 90
         chip(d, (70, cy), "SON DAKİKA", T["accent"])
 
