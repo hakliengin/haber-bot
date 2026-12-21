@@ -3,13 +3,14 @@ show_sources: false              # true yaparsan görsellerde ve açıklamada ka
 # (Doğrulama her durumda kaynaklarla yapılır; bu ayar sadece görünümü etkiler.)
 
 verify:
-  min_publishers: 2        # bir haber en az kaç FARKLI yayıncıda olmalı
+  min_publishers: 2        # bir haber en az kaç FARKLI yayıncıda olmalı...
+  trusted_single: ["AA", "TRT Haber", "Habertürk"]   # ...bu büyük kaynaklarda TEK haber yeter, dış haber hariç (kullanıcı 21.12)
   match_threshold: 62      # başlık benzerliği (0-100); yükseltirsen daha katı eşleşir
   window_hours: 8          # eşleştirmede bakılan zaman aralığı
 
 publish:
   # Doğrulanmış (en az 2 yayıncı) her haber adaydır; Gemini önem sırası verir, en önemlisi önce paylaşılır
-  min_score: 15            # bunun altı (burç, tarif, tık tuzağı) Gemini'ye hiç sorulmaz
+  min_score: 5             # bunun altı (burç, tarif, tık tuzağı: -40) Gemini'ye hiç sorulmaz; tek kaynaklı haber de geçebilsin
   min_worth: 1             # PUAN ELEMESİ YOK (kullanıcı 21.12): puanlanan her haber onaya gelir, karar kullanıcının; sistem onay/redden öğrenir
   taste_since: 1797862116      # zevk öğrenmesi bu andan sonraki onay/redlere bakar (21.12 kullanıcı: sıfırdan öğrensin)
   urgent_worth: 9          # bu ve üstü "son dakika": sıra ve ara beklemez
