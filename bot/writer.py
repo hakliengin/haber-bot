@@ -165,7 +165,9 @@ def write_daily(items: list[tuple[str, list]]) -> list[dict]:
                   "olayın ilk geçtiği maddenin numarasını yaz, bilgisini de ilk maddenin tts'ine kat.\n{block}\n"
                   'JSON döndür: {"items": [{"i": numara, '
                   '"worth": 1-10, "headline": "ekranda, sonucu söyleyen <=60 karakter", "tts": "seslendirme, 1-2 '
-                  'kısa cümle, <=150 karakter, başlığı aynen tekrar etmesin, isimler virgül ve ve ile ayrılsın", "subject": "haberin merkezindeki kişi, kurum ya da '
+                  'kısa cümle, <=150 karakter, başlığı aynen tekrar etmesin, isimler virgül ve ve ile ayrılsın; '
+                  'Türkçe ses okuyacak: İngilizce ve yabancı kelimeleri Türkçe okunuşuyla yaz (Made in -> meyd in, '
+                  'Netflix -> netfliks, Black Friday -> blek fraydey), kısaltmayı okunduğu gibi yaz (NATO -> nato, ABD -> a be de)", "subject": "haberin merkezindeki kişi, kurum ya da '
                   'yerin Türkçe Vikipedi madde adı; acı/afet haberinde boş bırak", "same_as": "aynı olay daha önceki bir maddedeyse onun '
                   'numarası, değilse 0"}]} (items her haber için sırayla)', 4096)   # 2000'de cevap yarıda kalabiliyordu
     if raw:
