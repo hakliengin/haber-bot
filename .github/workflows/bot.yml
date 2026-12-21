@@ -43,7 +43,7 @@ jobs:
 
       # Veritabanı (görülen haberler, kuyruk, karakter sayacı) çalışmalar arasında saklanır
       - uses: actions/cache/restore@v4
-        with: { path: data, key: "db-${{ github.run_id }}", restore-keys: "db-" }
+        with: { path: "data\nout", key: "db-${{ github.run_id }}", restore-keys: "db-" }
 
       - name: Komutu seç
         id: c
@@ -58,7 +58,7 @@ jobs:
 
       - uses: actions/cache/save@v4
         if: always()
-        with: { path: data, key: "db-${{ github.run_id }}" }
+        with: { path: "data\nout", key: "db-${{ github.run_id }}" }
 
       # GitHub zamanlayıcısı güvenilmez: iş bitince kendini yeniden başlatır (kimsenin elle başlatması gerekmez)
       - name: Kendini yeniden başlat
