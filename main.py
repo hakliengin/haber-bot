@@ -136,12 +136,17 @@ def rank_new() -> None:
         con.commit()
 
 
-def build_card(st, w: dict, names: list[str], urgent: bool, skip: int = 0) -> list[str]:
-    """Haber kartı. skip: kullanıcı "Fotoğrafı değiştir" dedikçe sıradaki aday fotoğrafa geçer."""
+def build_card(st, w: dict, names: list[str], urgent: bool, skip: int = 0) -> tuple[list[str], str]:
+    """Haber kartı ve açıklama. skip: kullanıcı "Fotoğrafı değiştir" dedikçe sıradaki aday fotoğrafa geçer.
+    Wikimedia CC BY fotoğrafında fotoğrafçı ve lisans açıklamanın en sonuna eklenir (lisans şartı)."""
     # Depremde yer adı turistik manzara getiriyor; acı haberde yakışmaz, düz zemin kullanılır
     ph = None if st["category"] == "deprem" else photo.for_story(w, skip)
-    return design.news_card(st["id"], st["category"], w["headline"], w["body"], names,
-                            breaking=urgent, photo=ph and ph["image"])
+    files = design.news_card(st["id"], st["category"], w["headline"], w["body"], names,
+                             breaking=urgent, photo=ph and ph["image"])
+    cap = caption(w["headline"], w["detail"], names, st["category"])
+    if ph and ph.get("credit"):
+        cap += f"\n\n{ph['credit']}"
+    return files, cap
 
 
 def change_photo(ref: str) -> None:
@@ -156,10 +161,11 @@ def change_photo(ref: str) -> None:
         return
     w = json.loads(st["data"])
     w["photo_skip"] = w.get("photo_skip", 0) + 1
-    files = build_card(st, w, [s["publisher"] for s in sources_of(ref)],
-                       st["worth"] >= SETTINGS["publish"]["urgent_worth"], w["photo_skip"])
+    files, cap = build_card(st, w, [s["publisher"] for s in sources_of(ref)],
+                            st["worth"] >= SETTINGS["publish"]["urgent_worth"], w["photo_skip"])
     con.execute("UPDATE written SET data=? WHERE story=?", (json.dumps(w, ensure_ascii=False), ref))
-    con.execute("UPDATE queue SET files=?, status='new' WHERE ref=?", (json.dumps(files), ref))   # yeniden onaya
+    con.execute("UPDATE queue SET files=?, caption=?, status='new' WHERE ref=?",
+                (json.dumps(files), cap, ref))                                            # yeniden onaya
     con.commit()
     print(f"  ~ fotoğraf değişti: {ref} ({w['photo_skip']}. aday)")
 
@@ -182,8 +188,7 @@ def prepare_instant() -> None:
         if already_covered(st["title"]):
             mark(st["id"], "skipped"); continue
         w, names = json.loads(st["data"]), [s["publisher"] for s in sources_of(st["id"])]
-        files = build_card(st, w, names, urgent)
-        cap = caption(w["headline"], w["detail"], names, st["category"])
+        files, cap = build_card(st, w, names, urgent)
         enqueue(st["id"], "carousel", cap, files)
         mark(st["id"], "queued")
         sent += 1
@@ -337,7 +342,7 @@ def cmd_daily() -> None:
     for t in texts:                                        # her habere serbest lisanslı fotoğraf (varsa)
         ph = None if t.get("category") == "deprem" else photo.for_story(t)
         if ph:
-            t["photo"] = ph["image"]
+            t["photo"], t["credit"] = ph["image"], ph.get("credit", "")
     segs = video.daily_segments(texts)
     need = sum(len(s["tts"]) for s in segs)
     if need > tts.budget_left():
@@ -347,6 +352,9 @@ def cmd_daily() -> None:
     path, chars = video.render(segs, f"daily_{time.strftime('%Y%m%d')}")
     cap = "Dün Türkiye'de neler oldu?\n\n" + "\n".join(
         f"{i}. {t['headline']}" for i, t in enumerate(texts, 1))
+    credits = list(dict.fromkeys(t["credit"] for t in texts if t.get("credit")))
+    if credits:                                            # Wikimedia CC BY lisans şartı: en sonda
+        cap += "\n\n" + "\n".join(credits)
     ref = f"daily{time.strftime('%Y%m%d')}"
     if db().execute("SELECT 1 FROM queue WHERE ref=?", (ref,)).fetchone():   # aynı gün yeniden yapıldıysa
         ref += time.strftime("_%H%M")
