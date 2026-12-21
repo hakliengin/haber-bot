@@ -64,7 +64,10 @@ def _gemini_tts(text: str, out: Path) -> bool:
                     print(f"  ! Gemini ses {model} {r.status_code}: {' '.join(r.text.split())[:160]}")
                     continue
                 part = r.json()["candidates"][0]["content"]["parts"][0]["inlineData"]
-                pcm = out.with_suffix(".pcm"); pcm.write_bytes(base64.b64decode(part["data"]))
+                raw = base64.b64decode(part["data"])
+                if raw[:4] == b"RIFF":                       # başlık ses gibi okunursa "çıt" yapar: at
+                    raw = raw[raw.find(b"data") + 8:] if b"data" in raw[:200] else raw[44:]
+                pcm = out.with_suffix(".pcm"); pcm.write_bytes(raw)
                 rate = int((part.get("mimeType", "").split("rate=") + ["24000"])[1].split(";")[0] or 24000)
                 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(rate), "-ac", "1",
                                 "-i", str(pcm), "-b:a", "96k", str(out)], check=True)

@@ -171,7 +171,7 @@ def render(segments: list[dict], name: str) -> tuple[Path, int]:
         t0 += dur
     clean = tmp / "voice_clean.wav"                     # taşma (cızırtı) olmasın: biraz kıs + sınırla
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(voice), "-af",
-                    "volume=0.85,alimiter=limit=0.9", "-ar", "44100", "-ac", "1", str(clean)], check=True)
+                    "adeclick,adeclip,volume=0.85,alimiter=limit=0.9", "-ar", "44100", "-ac", "1", str(clean)], check=True)
     audio = clean
     sfx = _sfx(tmp, starts, total_t) if SETTINGS.get("video", {}).get("sfx", False) else None
     if sfx:

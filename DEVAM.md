@@ -48,3 +48,4 @@ fotoğraf) → `bot/design.py` (kart) → `bot/publish.py` (onay, Instagram). Ko
 - [ ] X (Twitter) hesabı: Instagram oturduktan sonra; ücretsiz API sınırını o gün kontrol et.
 - [ ] Açıklayıcı Reels (1-2 dk, tek konu, 2D animasyon/harita, basit dil).
 - [ ] Obsidian "ikinci beyin" kurulumu (sonraya).
+- [ ] ÖNEMLİ: Özet videosunda efektler kapalıyken bile haber geçişlerinde ve başta "çıt/cızırtı" duyuldu. Sebep efekt değil, Gemini sesinin kendisi. RIFF başlığı atma + adeclick eklendi (doğrulanmadı). GEMINI_API_KEY ile yerelde `check-tts`/kısa render yapıp dinle ve kesin çöz.
