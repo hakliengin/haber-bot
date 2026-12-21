@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
+from array import array
 import time
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -67,8 +69,9 @@ def _gemini_tts(text: str, out: Path) -> bool:
                 raw = base64.b64decode(part["data"])
                 if raw[:4] == b"RIFF":                       # başlık ses gibi okunursa "çıt" yapar: at
                     raw = raw[raw.find(b"data") + 8:] if b"data" in raw[:200] else raw[44:]
-                pcm = out.with_suffix(".pcm"); pcm.write_bytes(raw)
                 rate = int((part.get("mimeType", "").split("rate=") + ["24000"])[1].split(";")[0] or 24000)
+                raw = _trim_tail_noise(raw, rate)
+                pcm = out.with_suffix(".pcm"); pcm.write_bytes(raw)
                 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(rate), "-ac", "1",
                                 "-i", str(pcm), "-b:a", "96k", str(out)], check=True)
                 USED["model"] = model
@@ -100,6 +103,40 @@ def synth(text: str, out: Path) -> Path:
     r.raise_for_status()
     out.write_bytes(r.content)
     return out
+
+
+def _trim_tail_noise(raw: bytes, rate: int) -> bytes:
+    """Gemini sesinin sonunda ~0,2 sn yüksek, tiz cızırtı geliyor (21.12 videosunda her geçişte ölçüldü:
+    konuşmadan ~12 dB yüksek, ~5 kHz). Sondan geriye, cızırtı ya da sessizlik olan 10 ms'lik pencereleri at
+    (en çok 0,6 sn), son 30 ms'yi yumuşakça kapat."""
+    s = array("h"); s.frombytes(raw[: len(raw) // 2 * 2])
+    if sys.byteorder == "big":
+        s.byteswap()
+    win, end, limit = rate // 100, len(s), max(0, len(s) - int(0.6 * rate))
+
+    def rms(a: int) -> float:
+        return (sum(v * v for v in s[a:a + win]) / win) ** 0.5
+    levels = sorted(r for r in (rms(a) for a in range(0, len(s) - win, win * 5)) if r > 300)
+    loud = 3 * levels[len(levels) // 2] if levels else 1e9    # konuşmanın 3 katı = cızırtı
+    for a in range(max(0, len(s) - int(0.4 * rate)), len(s) - win, win):
+        if rms(a) > loud:                                  # son 0,4 sn içindeki ilk patlamadan sonrasını at
+            end = a
+            break
+    while end - win > limit:
+        w = s[end - win:end]
+        r = rms(end - win)
+        zcr = sum((w[i] >= 0) != (w[i - 1] >= 0) for i in range(1, win)) / win
+        if r < 300 or r > loud or zcr > 0.18:             # sessizlik, aşırı yüksek ya da tiz gürültü: kes
+            end -= win
+        else:
+            break
+    s = s[:end]
+    f = min(len(s), int(0.03 * rate))
+    for i in range(f):
+        s[len(s) - f + i] = int(s[len(s) - f + i] * (1 - (i + 1) / f))
+    if sys.byteorder == "big":
+        s.byteswap()
+    return s.tobytes()
 
 
 def synth_words(text: str, out: Path) -> tuple[Path, list[tuple[float, float, str]]]:
