@@ -405,7 +405,10 @@ def cmd_daily() -> None:
     groups = same_event_groups(cands)                      # aynı olayın farklı haberleri tek madde olur
     cands = [g[0] for g in groups]
     items = [(g[0]["title"], [src for s in g for src in sources_of(s["id"])]) for g in groups]
-    texts = writer.write_daily(items) if items else []     # TEK yapay zekâ çağrısı (+ değer puanları)
+    ref0 = f"daily{time.strftime('%Y%m%d')}"
+    n = db().execute("SELECT COUNT(*) FROM daily_tried WHERE day LIKE ?", (ref0 + "%",)).fetchone()[0]
+    # TEK yapay zekâ çağrısı; Gemini yarım saattir yazamıyorsa son denemede Claude yazar (yedek, kullanıcı 21.12)
+    texts = writer.write_daily(items, claude=n > 6) if items else []
     for t, s, (_, srcs) in zip(texts, cands, items):
         t["category"] = s["category"]
         t["links"] = [r["link"] for r in srcs if r["link"]]
@@ -414,8 +417,6 @@ def cmd_daily() -> None:
     # Hiçbiri ya da yetecek kadarı yazılamadıysa (Gemini yoğun) özet ertelenir, döngü 5 dk sonra yine dener.
     ok = [t for t in texts if t.get("ai") is not False]
     if len(ok) < cfg["min_items"]:
-        ref0 = f"daily{time.strftime('%Y%m%d')}"
-        n = db().execute("SELECT COUNT(*) FROM daily_tried WHERE day LIKE ?", (ref0 + "%",)).fetchone()[0]
         con = db()
         if n <= 6:
             con.execute("DELETE FROM daily_tried WHERE day=?", (ref0,))
@@ -423,7 +424,7 @@ def cmd_daily() -> None:
             print(f"Günlük özet ertelendi: yapay zekâ yalnız {len(ok)} haberi yazabildi ({n}. deneme)")
         else:
             from bot import publish
-            publish.notify("⚠️ Günlük özet bugün yapılamadı: yapay zekâ (Gemini) yarım saat boyunca cevap vermedi.")
+            publish.notify("⚠️ Günlük özet bugün yapılamadı: Gemini yarım saat cevap vermedi, yedek Claude da yazamadı.")
             print("Günlük özet yapılamadı: yapay zekâ cevap vermedi")
         return
     texts = ok
