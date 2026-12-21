@@ -116,10 +116,11 @@ def _sfx(tmp: Path, starts: list[tuple[float, str]], total: float) -> Path | Non
     if not starts:
         return None
     kinds = {
-        "pop": "aevalsrc='0.6*sin(2*PI*(520+900*t)*t)*exp(-t*28)':s=44100:d=0.18,"
-               "afade=t=in:d=0.005,afade=t=out:st=0.12:d=0.06",
-        "whoosh": "anoisesrc=d=0.55:c=brown:a=0.6,highpass=f=150,lowpass=f=1100,"
-                  "afade=t=in:d=0.28:curve=qsin,afade=t=out:st=0.28:d=0.27:curve=qsin",
+        # Yumuşak whoosh: kahverengi gürültü, tiz kesik, yuvarlak giriş/çıkış (eski pembe gürültü cızırtı gibiydi)
+        "whoosh": "anoisesrc=d=0.5:c=brown:a=0.9,lowpass=f=1400,highpass=f=120,"
+                  "afade=t=in:d=0.3:curve=qsin,afade=t=out:st=0.3:d=0.2:curve=qsin,volume=1.4",
+        # Pop: perdesi hızla düşen kısa ton (baloncuk sesi)
+        "pop": "aevalsrc='0.8*sin(2*PI*(300+700*exp(-t*40))*t)*exp(-t*30)':d=0.15:s=44100",
     }
     for k, flt in kinds.items():
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", flt, "-ar", "44100",
@@ -167,7 +168,8 @@ def render(segments: list[dict], name: str) -> tuple[Path, int]:
         if s["kind"] == "intro":
             starts.append((t0 + LEAD - 0.25, "pop"))
         elif s["kind"] == "item":
-            starts.append((max(0.0, t0 - 0.15), "whoosh"))
+            starts.append((max(0.0, t0 - 0.45), "whoosh"))
+            starts.append((t0, "pop"))
         t0 += dur
     clean = tmp / "voice_clean.wav"                     # taşma (cızırtı) olmasın: biraz kıs + sınırla
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(voice), "-af",

@@ -136,14 +136,9 @@ def news_card(story_id: str, category: str, headline: str, body: str, sources: l
     else:
         y = 250 + max(0, (bottom - 250 - block_h) // 2)
     d.rectangle((0, 0, W, 14), fill=color)
-    x, cy = 70, y - 90 if photo else 90
     if breaking:
-        x = chip(d, (x, cy), "SON DAKİKA", T["accent"]) + 16
-    x = chip(d, (x, cy), CAT_LABEL.get(category, "GÜNDEM"), color)
-    if photo:
-        d.text((x + 24, cy + 10), now_label(), font=font("SemiBold", 26), fill=T["text"])
-    else:
-        d.text((70, 175), now_label(), font=font("SemiBold", 28), fill=T["muted"])
+        cy = y - 90 if photo else 90
+        chip(d, (70, cy), "SON DAKİKA", T["accent"])
 
     y = draw_lines(d, (70, y), hl, hf, T["text"])
     d.rectangle((70, y + 24, 190, y + 32) if photo else (70, y + 34, 190, y + 42), fill=color)
