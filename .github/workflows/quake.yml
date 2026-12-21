@@ -23,6 +23,7 @@ jobs:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       TZ: Europe/Istanbul
+      PYTHONUNBUFFERED: "1"   # günlük anında yazılsın (21.12: Van depremi kaçtı, hata görünmüyordu)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
