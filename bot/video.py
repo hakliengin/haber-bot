@@ -235,17 +235,17 @@ def render(segments: list[dict], name: str) -> tuple[Path, int]:
 
 def daily_segments(items: list[dict]) -> list[dict]:
     """Sade gündem özeti: önem sırasıyla, gösteriş ve merak cümlesi yok. Haber sayısı güne göre değişir."""
-    day = datetime.now(TZ) - timedelta(days=1)
+    day = datetime.now(TZ)                                  # gün sonu özeti (akşam): bugün
     months = "Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık".split()
     date = f"{day.day} {months[day.month - 1]} {day.year}"
-    segs = [{"kind": "intro", "title": "Dün neler oldu?", "sub": date,
-             "tts": f"{date}. Türkiye gündeminin özeti."}]
+    segs = [{"kind": "intro", "title": "Bugün neler oldu?", "sub": date,
+             "tts": f"{date}. İşte günün özeti."}]
     for i, it in enumerate(items, 1):
         segs.append({"kind": "item", "num": i, "title": it["headline"], "category": it.get("category"),
                      "tts": it["tts"], "photo": it.get("photo"), "date": date})
-    segs.append({"kind": "outro", "title": "Gündem özetinin sonuna geldik",
+    segs.append({"kind": "outro", "title": "Günün özeti bu kadar",
                  "sub": SETTINGS["account_name"],
-                 "tts": "Gündem özetinin sonuna geldik. Yarın sabah yeniden birlikteyiz."})
+                 "tts": "Günün özeti bu kadar. Yarın akşam yine buradayız, takipte kal."})
     return segs
 
 

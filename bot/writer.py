@@ -179,15 +179,19 @@ def _claude(prompt: str, _max_tokens: int = 0) -> str | None:
 def write_daily(items: list[tuple[str, list]], claude: bool = False) -> list[dict]:
     """Günlük özet: tüm haberler TEK çağrıda (token tasarrufu). claude=True: Gemini tıkalıysa Claude yazar."""
     block = "\n\n".join(f"#{i+1}\n{_facts(src, 3)}" for i, (_, src) in enumerate(items))
-    raw = (_claude if claude else _gemini)(f"{RULES}\n{WORTH}\n{STYLE}\nAşağıda dünün aday haberleri var; 1 dakikalık 'Dün neler oldu' "
-                  f"Reels'i için yaz. Dil sade, akıcı ve tarafsız olsun; merak uyandırma ya da abartı yok.\n"
+    raw = (_claude if claude else _gemini)(f"{RULES}\n{WORTH}\n{STYLE}\nAşağıda bugünün aday haberleri var; akşam yayınlanacak 90 saniyelik 'Bugün neler oldu' "
+                  f"gün sonu Reels'i için yaz. Dil sade, akıcı ve tarafsız olsun; abartı yok. Maddelerin tts'leri "
+                  f"arka arkaya TEK bir anlatım gibi okunacak: her tts, haberin kendi konusuna göre doğal bir geçişle "
+                  f"başlasın (ör. 'Ekonomide', 'Sporda ise', 'Dış haberlerde', 'Bu arada', 'Sağlıkta', 'Bir de "
+                  f"güldüren bir haber:'), önceki maddeye atıf yapmasın; habere giren kişi ve kurumun kim olduğu "
+                  f"yarım cümleyle söylensin. Kesik cümle değil, haber anlatır gibi akıcı 2 cümle.\n"
                   "ÇOK ÖNEMLİ: Aynı olay özette yalnızca BİR kez geçer. Farklı kaynaktan, farklı açıdan ya da bir "
                   "kurumun aynı olayla ilgili açıklaması olsa bile (ör. şehit haberi ve Milli Savunma Bakanlığı'nın "
                   "açıklaması, aynı depremin iki haberi) ikinci haberi ayrı madde yapma: o maddede same_as alanına "
                   "olayın ilk geçtiği maddenin numarasını yaz, bilgisini de ilk maddenin tts'ine kat.\n{block}\n"
                   'JSON döndür: {"items": [{"i": numara, '
                   '"worth": 1-10, "headline": "ekranda, sonucu söyleyen <=60 karakter", "tts": "seslendirme, 1-2 '
-                  'kısa cümle, <=150 karakter, başlığı aynen tekrar etmesin, isimler virgül ve ve ile ayrılsın; '
+                  'akıcı cümle, <=210 karakter, başlığı aynen tekrar etmesin, isimler virgül ve ve ile ayrılsın; '
                   'Türkçe ses okuyacak: İngilizce ve yabancı kelimeleri Türkçe okunuşuyla yaz (Made in -> meyd in, '
                   'Netflix -> netfliks, Black Friday -> blek fraydey), kısaltmayı okunduğu gibi yaz (NATO -> nato, ABD -> a be de)", "subject": "haberin merkezindeki kişi, kurum ya da '
                   'yerin Türkçe Vikipedi madde adı; acı/afet haberinde boş bırak", "same_as": "aynı olay daha önceki bir maddedeyse onun '
