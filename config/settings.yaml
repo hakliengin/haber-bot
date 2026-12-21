@@ -52,7 +52,7 @@ theme:                     # kullanıcının tasarımı: koyu mürekkep lacivert
     spor: "#F2F4F7"
 
 tts:
-  provider: gemini           # gemini (aynı API anahtarı) ya da azure; gemini olmazsa Azure'a düşer
+  provider: azure            # 21.12: Azure F0 (ücretsiz, ayda 500.000 karakter, North Europe); anahtar yoksa Gemini
   gemini_voice: "Charon"     # bilgilendirici erkek ses; alternatif: Kore, Orus, Puck
   voice: "tr-TR-AhmetNeural"   # Azure sesi; alternatif: tr-TR-EmelNeural
   rate: "+8%"
