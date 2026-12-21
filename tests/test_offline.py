@@ -24,7 +24,8 @@ for r in rows:
 titles = [r["title"] for r in rows]
 assert any("faiz" in t for t in titles), "faiz haberi doğrulanmalıydı"
 assert any("tatil" in t for t in titles), "kar tatili doğrulanmalıydı"
-assert not any("boşandı" in t or "metrobüs" in t for t in titles), "tek kaynaklı haber geçmemeli"
+assert not any("boşandı" in t for t in titles), "küçük sitenin tek haberi geçmemeli"
+assert any("metrobüs" in t for t in titles), "AA gibi büyük kaynağın tek haberi geçmeli (kullanıcı 21.12)"
 assert [r for r in rows if "faiz" in r["title"]][0]["publishers"] == 3
 
 # Gerçek haberler aday olmalı, burç/tık tuzağı olmamalı
