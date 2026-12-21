@@ -126,7 +126,10 @@ def rank_new() -> None:
     cfg, con, now, asked = SETTINGS["publish"], db(), time.time(), 0
     taste = None
     calls = lambda sec: con.execute("SELECT COUNT(*) FROM ai_calls WHERE ts>=?", (now - sec,)).fetchone()[0]  # noqa: E731
-    for st in top_stories(hours=6, limit=60, only_new=True):
+    pool = top_stories(hours=6, limit=60, only_new=True)
+    if pool:
+        print(f"  Puanlanacak yeni olay: {len(pool)}")
+    for st in pool:
         if st["score"] < cfg["min_score"] or con.execute("SELECT 1 FROM written WHERE story=?", (st["id"],)).fetchone():
             continue
         if already_covered(st["title"]):
@@ -403,8 +406,12 @@ def cmd_daily() -> None:
     from datetime import datetime
     from bot.design import TZ
     now = datetime.now(TZ)                                 # gün sonu: bugün 00:00'dan beri (en az 8 saat)
-    cands = [s for s in top_stories(hours=max(8, now.hour + now.minute / 60), limit=cfg["candidates"])
-             if s["score"] >= cfg["min_score"] and s["publishers"] >= cfg["min_publishers"]]
+    run_scan()                                             # özet işi ayrı çalışır: önce güncel haberleri al
+    # Puan saat geçtikçe düşer (bayatlama); akşam sabahki haber eşiğin altında kalıyordu: yalnız yayıncı sayısına bak
+    pool = top_stories(hours=max(8, now.hour + now.minute / 60), limit=200)
+    cands = sorted((s for s in pool if s["publishers"] >= cfg["min_publishers"]),
+                   key=lambda s: (-s["publishers"], -s["score"]))[:cfg["candidates"]]
+    print(f"Gün sonu: bugün {len(pool)} doğrulanmış olay, {len(cands)} aday")
     groups = same_event_groups(cands)                      # aynı olayın farklı haberleri tek madde olur
     cands = [g[0] for g in groups]
     items = [(g[0]["title"], [src for s in g for src in sources_of(s["id"])]) for g in groups]
