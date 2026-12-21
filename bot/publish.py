@@ -100,6 +100,16 @@ def _tg(method: str, **kw):
     return r.json()
 
 
+def notify(text: str) -> None:
+    """Kullanıcıya Telegram'dan kısa bilgi (ör. özet yapay zekâsız hazırlandı)."""
+    chat = os.environ.get("TELEGRAM_CHAT_ID")
+    if chat:
+        try:
+            _tg("sendMessage", data={"chat_id": chat, "text": text})
+        except Exception as e:  # noqa: BLE001
+            print(f"  ! Telegram bilgi mesajı gitmedi: {e}")
+
+
 def ask_approval(ref: str, caption: str, paths: list[str]) -> bool:
     """Önizlemeyi Telegram'a yollar. Cevap: /onay <ref>  veya  /red <ref>"""
     chat = os.environ.get("TELEGRAM_CHAT_ID")

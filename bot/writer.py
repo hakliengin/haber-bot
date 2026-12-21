@@ -158,7 +158,7 @@ def write_daily(items: list[tuple[str, list]]) -> list[dict]:
                         by_i[n] = d
                 out = []
                 for n, (title, _) in enumerate(items, 1):    # eksik madde: yalnız başlık okunur
-                    d = by_i.get(n) or {"headline": title[:80], "tts": title, "worth": 0}
+                    d = by_i.get(n) or {"headline": title[:80], "tts": title, "worth": 0, "ai": False}
                     d["worth"] = int(d.get("worth") or 0)
                     try:
                         d["same_as"] = int(d.get("same_as") or 0)
@@ -169,4 +169,4 @@ def write_daily(items: list[tuple[str, list]]) -> list[dict]:
         except (json.JSONDecodeError, ValueError, TypeError, AttributeError):
             print(f"  ! Günlük özet cevabı okunamadı: {raw[:200]!r}")
     # Yapay zekâ yoksa yalnız başlık okunur: site özetleri muhabir adı, şehir ve yarım cümle içeriyor (21.12)
-    return [{"headline": title[:80], "tts": title, "worth": None} for title, _ in items]
+    return [{"headline": title[:80], "tts": title, "worth": None, "ai": False} for title, _ in items]
