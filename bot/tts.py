@@ -19,6 +19,8 @@ def month_chars() -> int:
 
 
 def budget_left() -> int:
+    if not os.environ.get("AZURE_SPEECH_KEY"):
+        return 10 ** 9                                    # ücretsiz Edge sesinde karakter sınırı yok
     return SETTINGS["tts"]["monthly_char_budget"] - month_chars()
 
 
@@ -27,6 +29,13 @@ def synth(text: str, out: Path) -> Path:
     cfg = SETTINGS["tts"]
     key, region = os.environ.get("AZURE_SPEECH_KEY"), os.environ.get("AZURE_SPEECH_REGION")
     if not key or not region:
+        try:                                               # Azure yoksa ücretsiz Edge sesi (anahtar gerekmez)
+            import asyncio
+            import edge_tts
+            asyncio.run(edge_tts.Communicate(text, cfg["free_voice"], rate=cfg["rate"]).save(str(out)))
+            return out
+        except Exception as e:  # noqa: BLE001
+            print(f"  ! ücretsiz ses: {e}")
         secs = max(2.0, len(text) / 15)  # ~15 karakter/sn konuşma hızı tahmini
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
                         "anullsrc=r=24000:cl=mono", "-t", f"{secs:.2f}", "-q:a", "9", str(out)], check=True)

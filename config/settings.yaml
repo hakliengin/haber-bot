@@ -20,11 +20,11 @@ publish:
   approval_mode: true      # true: paylaşmadan önce onay bekler (başlangıç için önerilir)
 
 daily:
-  max_items: 8
+  max_items: 7             # ~1 dakika
   min_items: 4             # bundan az değerli haber varsa özet yine yapılır ama kısa olur
-  min_score: 60
-  min_publishers: 3
-  min_worth: 7             # günlük özete girmek için yapay zekâ haber değeri puanı
+  min_score: 30
+  min_publishers: 2
+  min_worth: 6             # günlük özete girmek için yapay zekâ haber değeri puanı
 
 special:                   # 1-2 dakikalık özel Reels: sadece gerçekten büyük gelişmeler
   min_score: 92
@@ -50,7 +50,8 @@ theme:                     # kullanıcının tasarımı: koyu mürekkep lacivert
 tts:
   provider: azure
   voice: "tr-TR-EmelNeural"   # alternatif: tr-TR-AhmetNeural
-  rate: "+5%"
+  free_voice: "tr-TR-AhmetNeural"   # Azure anahtarı yokken kullanılan ücretsiz ses
+  rate: "+8%"
   monthly_char_budget: 480000  # ücretsiz 500 bin; güvenlik payı
 
 llm:
