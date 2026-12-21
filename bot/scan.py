@@ -89,9 +89,20 @@ NOISE = ["tepki gösterdi", "tepki", "yanıt verdi", "cevap verdi", "sert sözle
 CRIME = ["akraba", "husumet", "hesaplaşma", "bıçak", "cinayet", "yeğen", "darp", "hırsız",
          "dolandırıcı", "uyuşturucu", "kaçakçı", "komşu kavgası", "silahlı kavga"]
 COLD = ["burç", "tarif", "galeri", "foto", "izle", "reklam", "kampanya", "indirim", "masterchef",
-        "survivor", "dizi", "yarışma", "eleme", "kim oldu", "nedir", "nasıl yapılır", "ne zaman",
+        "survivor", "kim oldu", "nedir", "nasıl yapılır", "ne zaman",
         "hangi kanalda", "yol açabilir", "uzmanı uyardı", "faydaları", "doğru bilinen", "cilt",
         "rüya", "hava durumu", "namaz vakti", "şans oyunu", "milli piyango sonuç", "puan durumu"]
+
+
+# Aynı olayın yeni haberi sayılan gelişmeler: kayıp çocuk haberinden sonra "bulundu" ayrıca paylaşılır
+DEVELOP = ["bulundu", "hayatını kaybetti", "öldü", "can verdi", "yakalandı", "gözaltı", "tutuklandı", "serbest",
+           "kurtarıldı", "istifa", "imzalandı", "iptal", "ertelendi", "sona erdi", "kabul edildi", "reddedildi",
+           "net ", "lira oldu", "kazandı", "yendi", "berabere"]
+
+
+def new_development(title: str, old_titles: list[str]) -> bool:
+    t, old = tr_lower(title) + " ", tr_lower(" . ".join(old_titles)) + " "
+    return any(_has(t, k) and not _has(old, k) for k in DEVELOP)
 
 
 def is_clickbait(title: str) -> bool:
@@ -149,11 +160,9 @@ def score_story(title: str, publishers: int, tiers: list[int], age_h: float) -> 
     if is_clickbait(title):
         s -= 40
     if any(_has(t, k) for k in NOISE):
-        s -= 45                                        # laf dalaşı: neredeyse hiç geçemez
+        s -= 15                                        # laf dalaşı: sırada geriye düşer
     if any(_has(t, k) for k in CRIME):
         s -= 10
-    if categorize(title) in ("magazin", "spor"):
-        s -= 15                                        # gündemde öncelik halkı etkileyenlerde
     s -= 3 * max(0.0, age_h - 2)                      # bayatladıkça düşer
     return round(max(0.0, min(100.0, s)), 1)
 
@@ -170,13 +179,18 @@ def cluster() -> int:
         if arts:
             stories[r["story"]] = {"norms": [a["norm"] for a in arts], "arts": arts}
 
+    done = {r["id"] for r in con.execute("SELECT id FROM stories WHERE status!='new'")}
+
+    def separate(sid: str, title: str) -> bool:            # paylaşılmış olayın yeni gelişmesi ayrı haberdir
+        return sid in done and new_development(title, [x["title"] for x in stories[sid]["arts"]])
+
     for a in rows:
         if a["story"]:
             continue
         best, best_s = None, 0.0
         for sid, st in stories.items():
             sc = max(fuzz.token_set_ratio(a["norm"], n) for n in st["norms"][-6:])
-            if sc > best_s:
+            if sc > best_s and not (sc >= cfg["match_threshold"] and separate(sid, a["title"])):
                 best, best_s = sid, sc
         if best and best_s >= cfg["match_threshold"]:
             stories[best]["norms"].append(a["norm"]); stories[best]["arts"].append(a)
@@ -186,7 +200,7 @@ def cluster() -> int:
             stories[sid] = {"norms": [a["norm"]], "arts": [a]}
         con.execute("UPDATE articles SET story=? WHERE id=?", (sid, a["id"]))
 
-    _merge_similar(con, stories)
+    _merge_similar(con, stories, done)
     verified = 0
     for sid, st in stories.items():
         arts = st["arts"]
@@ -213,7 +227,7 @@ def _keywords(norm: str) -> set[str]:
     return {w[:5] for w in norm.split() if len(w) >= 3}   # kök yaklaşımı: ilk 5 harf
 
 
-def _merge_similar(con, stories: dict) -> None:
+def _merge_similar(con, stories: dict, done: set) -> None:
     """Aynı olayı farklı kelimelerle anlatan grupları birleştir: anahtar kök kelimelerin
     en az yarısı ve en az 3 tanesi ortaksa aynı olaydır."""
     ids = sorted(stories, key=lambda k: -len(stories[k]["arts"]))
@@ -227,6 +241,10 @@ def _merge_similar(con, stories: dict) -> None:
             kb = set().union(*(_keywords(n) for n in stories[b]["norms"]))
             common = len(ka & kb)
             if common >= 3 and common >= 0.5 * min(len(ka), len(kb)):
+                ta, tb = ([x["title"] for x in stories[k]["arts"]] for k in (a, b))
+                if (a in done and any(new_development(t, ta) for t in tb)) or \
+                        (b in done and any(new_development(t, tb) for t in ta)):
+                    continue
                 stories[a]["norms"] += stories[b]["norms"]; stories[a]["arts"] += stories[b]["arts"]
                 con.execute("UPDATE articles SET story=? WHERE story=?", (a, b))
                 con.execute("DELETE FROM stories WHERE id=?", (b,))
@@ -263,6 +281,6 @@ def already_covered(title: str, hours: float = 24) -> bool:
                           (time.time() - hours * 3600,)):
         kr = _keywords(normalize_title(r["title"]))
         common = len(k & kr)
-        if common >= 3 and common >= 0.5 * min(len(k), len(kr)):
+        if common >= 3 and common >= 0.5 * min(len(k), len(kr)) and not new_development(title, [r["title"]]):
             return True
     return False

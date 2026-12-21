@@ -22,22 +22,22 @@ RULES = ("Kurallar: Yalnızca verilen kaynaklardaki bilgileri kullan, tahmin/yor
          "Yargı kararı yoksa kimseyi suçlu gösterme.")
 
 
-WORTH = ("worth: 1-10 arası haber değeri puanı; 7 ve üstü paylaşılır. "
-         "Ana ölçüt: Türkiye'de yaşayan insanların genelini ilgilendiriyor mu? Ne kadar çok kişiyi ilgilendiriyorsa puan o kadar yüksek. "
-         "Şehit haberi ve milli konular (ordu, güvenlik, sınır, milli yas): her zaman 9-10. "
-         "Büyük afet, çok ölümlü kaza, yeni yasa/karar, ekonomi kararı, büyük uluslararası gelişme: 8-10. "
-         "Türkiye'nin çıkarını etkileyen dış gelişme (imzalanan, biten ya da bozulan anlaşma, yaptırım, "
-         "gümrük/vize kararı, Türkiye'nin dışında bırakıldığı toplantı ya da ittifak): 8-10. "
-         "Ölümlü kaza ve yangın, ülkede konuşulan ya da sıra dışı cinayet, önemli operasyon, son dakika "
-         "gelişmesi: 7-8. "
-         "Ölüm ya da ağır sonuç içermeyen sıradan olay (araç yangını, trafik yoğunluğu, küçük kavga), günlük "
-         "hava durumu, tek ilçeyi ilgilendiren idari duyuru, siyasetçiler arası laf dalaşı, nezaket görüşmesi, "
-         "magazin, tanıtım ve 'uzmanı uyardı' haberi: 1-4. "
-         "Kendine sor: takipçi bunu görünce 'ne alaka, bunu niye paylaştınız' der mi? Derse en fazla 4 ver.")
+WORTH = ("worth: 1-10 arası ÖNEM SIRASI puanı. Her gerçek haber paylaşılabilir; puan yalnızca sırayı belirler. "
+         "Ne kadar çok kişiyi ilgilendiriyor ve ne kadar acilse puan o kadar yüksek. "
+         "9-10: şehit haberi, milli konular, büyük afet, asgari ücret/maaş/zam/faiz gibi herkesi etkileyen karar, "
+         "savaş, büyük son dakika gelişmesi. "
+         "7-8: yeni yasa, önemli siyasi gelişme, Türkiye'yi etkileyen dış gelişme ya da anlaşma, ölümlü kaza, "
+         "kayıp çocuk ve bulunması, çok tanınan birinin vefatı, milli maç ya da derbi sonucu. "
+         "5-6: dikkat çeken cinayet ve asayiş olayı, sanatçı vefatı, maç sonucu, maçta yaşanan olay, spor, "
+         "kültür, teknoloji ve dünya haberi. "
+         "4: küçük ama gerçek haber. "
+         "1-3 (paylaşılmaz): reklam, burç, yemek tarifi, dizi özeti, içi boş tık haberi, günlük sıradan hava durumu.")
 
-STYLE = ("Başlık haberin özünü tek başına anlatsın: kim, ne yaptı, varsa en önemli sayı ve yer. "
-         "Merak uyandırıp bilgiyi saklama, ünlem ve 'flaş/şok' kullanma. Detay başlığı tekrar etmesin, "
-         "yeni bilgi eklesin; 'kamuoyuna duyuruldu' gibi boş cümle yazma.")
+STYLE = ("Okuyan haberi görselden anlasın, başka yere bakmasın. Başlık SONUCU söylesin: tutar, skor, sayı, isim, yer, "
+         "karar ne ise başlıkta yazsın. 'Asgari ücret açıklandı' yanlış; kaynakta tutar varsa 'Asgari ücret net ... lira "
+         "oldu' doğru. 'Belli oldu', 'detaylar haberde', 'işte sonuç' gibi bilgi saklayan ifade, ünlem ve 'flaş/şok' "
+         "kullanma. Sonuç kaynaklarda yoksa uydurma, bilineni yaz. Görsel metni başlığı tekrar etmesin, en önemli "
+         "ikinci bilgiyi versin; boş cümle yazma.")
 
 
 def _gemini(prompt: str, max_tokens: int = 600) -> str | None:

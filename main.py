@@ -17,7 +17,7 @@ import time
 
 from bot import design, photo, publish, video, writer
 from bot.core import SETTINGS, db
-from bot.scan import already_covered, run_scan, sources_of, top_stories, turkey_abroad
+from bot.scan import already_covered, run_scan, sources_of, top_stories
 
 HASHTAGS = {"gundem": "#gündem #sondakika #haber", "siyaset": "#siyaset #gündem #haber",
             "ekonomi": "#ekonomi #dolar #haber", "deprem": "#deprem #afad #sondakika",
@@ -33,15 +33,6 @@ def enqueue(ref: str, kind: str, cap: str, files: list[str], chars: int = 0) -> 
     db().execute("INSERT OR IGNORE INTO queue(ref,kind,caption,files,ts,chars) VALUES(?,?,?,?,?,?)",
                  (ref, kind, cap, json.dumps(files), time.time(), chars)).connection.commit()
     print(f"  + kuyruğa eklendi: {kind} {ref}")
-
-
-def posts_today() -> int:
-    return db().execute("SELECT COUNT(*) FROM posts WHERE ts>=?", (time.time() - 86400,)).fetchone()[0]
-
-
-def last_post_age_min() -> float:
-    t = db().execute("SELECT MAX(ts) FROM posts WHERE kind!='reel'").fetchone()[0]
-    return (time.time() - t) / 60 if t else 1e9
 
 
 def worth_ok(w: dict) -> bool:
@@ -70,40 +61,52 @@ def prepare_quakes() -> None:
         print(f"  ! deprem kontrolü: {e}")
 
 
-def prepare_instant() -> None:
-    cfg = SETTINGS["publish"]
-    if posts_today() >= cfg["max_posts_per_day"] or last_post_age_min() < cfg["min_minutes_between"]:
-        return
-    asked = 0
-    for st in top_stories(hours=6, limit=20, only_new=True):
-        srcs = sources_of(st["id"])
-        # Türkiye'yi ilgilendiren dış gelişmeleri az yayıncı verir: eşik düşük, son kararı yapay zekâ verir
-        abroad = turkey_abroad([s["title"] for s in srcs], [s["summary"] for s in srcs])
-        pre = "abroad" if abroad else "instant"
-        if st["score"] < cfg[f"{pre}_min_score"] or st["publishers"] < cfg[f"{pre}_min_publishers"]:
-            continue                                       # henüz yeterince yayılmadı, sonra tekrar bakılır
+def rank_new() -> None:
+    """Yeni doğrulanmış haberleri Gemini'ye yazdırıp önem puanını sakla (her haber bir kez sorulur)."""
+    cfg, con, now, asked = SETTINGS["publish"], db(), time.time(), 0
+    calls = lambda sec: con.execute("SELECT COUNT(*) FROM ai_calls WHERE ts>=?", (now - sec,)).fetchone()[0]  # noqa: E731
+    for st in top_stories(hours=6, limit=60, only_new=True):
+        if st["score"] < cfg["min_score"] or con.execute("SELECT 1 FROM written WHERE story=?", (st["id"],)).fetchone():
+            continue
         if already_covered(st["title"]):
             mark(st["id"], "skipped"); continue
-        used = db().execute("SELECT COUNT(*) FROM ai_calls WHERE ts>=?", (time.time() - 86400,)).fetchone()[0]
-        if asked >= cfg["max_ai_per_run"] or used >= cfg["max_ai_per_day"]:
-            return                                         # ücretsiz Gemini limitini koru
-        asked += 1
-        db().execute("INSERT INTO ai_calls VALUES(?)", (time.time(),)).connection.commit()
-        w = writer.write_story(st["title"], srcs)          # tek yapay zekâ çağrısı (+ değer puanı)
-        if w["worth"] is None:
-            print("  - yapay zekâ cevap vermedi, haber değeri ölçülemedi; sonraki çalışmada tekrar denenecek")
+        # Ücretsiz Gemini limitini güne yay; çok önemli görünen haber saatlik sınırı beklemez
+        if asked >= cfg["max_ai_per_run"] or calls(86400) >= cfg["max_ai_per_day"] or \
+                (calls(3600) >= cfg["max_ai_per_hour"] and st["score"] < 90):
             return
+        asked += 1
+        con.execute("INSERT INTO ai_calls VALUES(?)", (time.time(),)); con.commit()
+        w = writer.write_story(st["title"], sources_of(st["id"]))
+        if w["worth"] is None:
+            print("  - yapay zekâ cevap vermedi; sonraki çalışmada tekrar denenecek")
+            return
+        print(f"  - önem {w['worth']}/10: {w['headline']}")
         if w["worth"] < cfg["min_worth"]:
-            print(f"  - değmez ({w['worth']}/10): {st['title']}")
             mark(st["id"], "skipped"); continue
-        names = [s["publisher"] for s in srcs]
+        con.execute("INSERT OR REPLACE INTO written VALUES(?,?,?)", (st["id"], w["worth"], json.dumps(w, ensure_ascii=False)))
+        con.commit()
+
+
+def prepare_instant() -> None:
+    """Sırada bekleyenlerden en önemlisini hazırla."""
+    cfg, con = SETTINGS["publish"], db()
+    rank_new()
+    n, last = con.execute("SELECT COUNT(*), MAX(ts) FROM queue WHERE kind!='reel' AND ts>=?", (time.time() - 86400,)).fetchone()
+    for st in con.execute("""SELECT s.*, w.worth, w.data FROM stories s JOIN written w ON w.story=s.id
+            WHERE s.status='new' AND s.first_seen>=? ORDER BY w.worth DESC, s.score DESC""", (time.time() - 6 * 3600,)).fetchall():
+        urgent = st["worth"] >= cfg["urgent_worth"]        # çok önemli haber sıra ve ara beklemez
+        if not urgent and (n >= cfg["max_posts_per_day"] or (last and time.time() - last < cfg["min_minutes_between"] * 60)):
+            return
+        if already_covered(st["title"]):
+            mark(st["id"], "skipped"); continue
+        w, names = json.loads(st["data"]), [s["publisher"] for s in sources_of(st["id"])]
         # Depremde yer adı turistik manzara getiriyor; acı haberde yakışmaz, düz zemin kullanılır
         ph = None if st["category"] == "deprem" else photo.find(w.get("subject"))
         files = design.news_card(st["id"], st["category"], w["headline"], w["body"], names,
-                                 breaking=w["worth"] >= 9, photo=ph and ph["image"])
+                                 breaking=urgent, photo=ph and ph["image"])
         cap = caption(w["headline"], w["detail"], names, st["category"])
         enqueue(st["id"], "carousel", f"{cap}\n\n{ph['credit']}" if ph else cap, files)
-        db().execute("UPDATE stories SET status='queued' WHERE id=?", (st["id"],)).connection.commit()
+        mark(st["id"], "queued")
         return                                             # çalışma başına en fazla 1 anlık gönderi
 
 

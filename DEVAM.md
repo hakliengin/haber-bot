@@ -14,7 +14,7 @@ fotoğraf) → `bot/design.py` (kart) → `bot/publish.py` (onay, Instagram). Ko
 - Haber TEK görselde: üstte başlık, altında 1-2 cümle. Uzun detay (öncesi, sonrası) gönderi açıklamasında.
 - İlk gönderileri kullanıcı görüp onaylar; otomatik paylaşıma ancak kullanıcı açıkça isteyince geçilir.
 - Ücretsiz Gemini limiti gönderi ve Reels arasında paylaşılır: `max_ai_per_day`, `max_ai_per_run`.
-- Şehit haberlerinin hepsi, milli konular, son dakika, ölümlü kaza ve dikkat çeken cinayetler paylaşılır. Yalnızca "ne alaka" dedirtecek haber elenir. Türkiye'yi ilgilendiren dış gelişmeler önemli.
+- Her gerçek haber paylaşılabilir (siyaset, vefat, spor, kayıp, cinayet, ekonomi, dünya); Gemini yalnızca önem sırası verir. Başlık sonucu söyler: 'Asgari ücret net ... lira oldu'.
 - Dil tam tarafsız: ne iktidara yakın ne karşıt. Kurallar `writer.py` içindeki `RULES`, `WORTH`, `STYLE`.
 - Fotoğraf yalnızca Wikimedia Commons'tan (serbest lisans). Haber sitelerinden fotoğraf alınmaz. Bundle'dan veri çekilmez.
 - `approval_mode: true` kalacak. Kullanıcı açıkça istemeden kapatma, Instagram'a hiçbir şey paylaşma.

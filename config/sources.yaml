@@ -38,6 +38,13 @@ feeds:
   - {publisher: Milliyet,    tier: 2, url: "https://www.milliyet.com.tr/rss/rssnew/dunyarss.xml"}
   - {publisher: Sabah,       tier: 3, url: "https://www.sabah.com.tr/rss/dunya.xml"}
   - {publisher: Yeni Şafak,  tier: 3, url: "https://www.yenisafak.com/rss?xml=dunya"}
+  # Spor ve kültür
+  - {publisher: AA, tier: 1, url: "https://www.aa.com.tr/tr/rss/default?cat=spor"}
+  - {publisher: TRT Haber, tier: 1, url: "https://www.trthaber.com/spor_articles.rss"}
+  - {publisher: Hürriyet, tier: 2, url: "https://www.hurriyet.com.tr/rss/spor"}
+  - {publisher: Sabah, tier: 3, url: "https://www.sabah.com.tr/rss/spor.xml"}
+  - {publisher: AA, tier: 1, url: "https://www.aa.com.tr/tr/rss/default?cat=kultur"}
+  - {publisher: TRT Haber, tier: 1, url: "https://www.trthaber.com/kultur_sanat_articles.rss"}
 # Bundle ve Haberler.com gibi toplayıcılar bilerek yok: başkasının haberini gösterirler, ayrı doğrulama
 # sayılmazlar. Bundle'ın kullanım koşulları botla erişimi de yasaklıyor.
 

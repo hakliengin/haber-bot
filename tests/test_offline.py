@@ -27,11 +27,23 @@ assert any("tatil" in t for t in titles), "kar tatili doğrulanmalıydı"
 assert not any("boşandı" in t or "metrobüs" in t for t in titles), "tek kaynaklı haber geçmemeli"
 assert [r for r in rows if "faiz" in r["title"]][0]["publishers"] == 3
 
-# Şehit ve ölümlü yangın haberi eşiği geçmeli; köprü adı şehit haberi sayılmamalı
-lim = core.SETTINGS["publish"]["instant_min_score"]
-assert scan.score_story("Van'da görevi başında rahatsızlanan asker şehit oldu", 3, [1, 2, 2], 0.5) >= lim
-assert scan.score_story("Evde çıkan yangında anne ile iki kızı hayatını kaybetti", 4, [2, 2, 3, 3], 0.5) >= lim
-assert scan.score_story("15 Temmuz Şehitler Köprüsü'nde otomobil arızası", 3, [2, 2, 2], 0.5) < lim
+# Gerçek haberler aday olmalı, burç/tık tuzağı olmamalı
+lim = core.SETTINGS["publish"]["min_score"]
+for t in ["Van'da görevi başında rahatsızlanan asker şehit oldu", "Usta tiyatrocu hayatını kaybetti",
+          "Galatasaray deplasmanda 2-1 kazandı", "Kayıp çocuk ormanda bulundu", "Yeni asgari ücret net 35 bin lira oldu"]:
+    assert scan.score_story(t, 2, [2, 2], 0.5) >= lim, t
+assert scan.score_story("Günlük burç yorumları: Bugün sizi neler bekliyor?", 2, [2, 2], 0.5) < lim
+
+# Paylaşılmış olayın yeni gelişmesi ayrı haber olmalı, tekrarı olmamalı
+A = lambda p, t, m: ({"publisher": p, "tier": 2}, [E(t, "", m)])
+scan.ingest([A("NTV", "Samsun'da kaybolan 5 yaşındaki Ali aranıyor", 60), A("Sözcü", "Samsun'da kaybolan 5 yaşındaki Ali için arama", 58)])
+scan.cluster(); core.db().execute("UPDATE stories SET status='queued' WHERE title LIKE '%Ali%'").connection.commit()
+scan.ingest([A("AA", "Samsun'da kaybolan 5 yaşındaki Ali bulundu", 5), A("TRT Haber", "Samsun'da kaybolan 5 yaşındaki Ali sağ bulundu", 4),
+             A("Milliyet", "Samsun'da kaybolan 5 yaşındaki Ali aranıyor", 3)])
+scan.cluster(); scan.cluster()
+ali = [r for r in scan.top_stories(24, 50, only_new=True) if "Ali" in r["title"]]
+assert len(ali) == 1 and "bulundu" in ali[0]["title"] and ali[0]["publishers"] == 2, [tuple(r) for r in ali]
+assert not scan.already_covered(ali[0]["title"]) and scan.already_covered("Samsun'da kaybolan 5 yaşındaki Ali aranıyor")
 
 # Türkiye'yi ilgilendiren dış gelişme tanınmalı; ilgisiz dış haber ve iç haber tanınmamalı
 ta = scan.turkey_abroad

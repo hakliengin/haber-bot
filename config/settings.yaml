@@ -8,13 +8,13 @@ verify:
   window_hours: 8          # eşleştirmede bakılan zaman aralığı
 
 publish:
-  instant_min_score: 65    # anlık gönderi için gereken önem puanı (0-100)
-  instant_min_publishers: 3  # anlık gönderi için en az kaç yayıncı vermiş olmalı
-  max_ai_per_day: 80       # anlık haber için günlük Gemini çağrısı; kalan ücretsiz limit Reels'lere ayrılır
-  max_ai_per_run: 3        # her taramada en önemli en fazla 3 haber değerlendirilir
-  abroad_min_score: 60     # Türkiye'yi ilgilendiren dış gelişmeler (anlaşma, zirve, yaptırım) için eşik
-  abroad_min_publishers: 2
-  min_worth: 7           # yapay zekâ haber değeri puanı (1-10); altı paylaşılmaz, puan yoksa da paylaşılmaz
+  # Doğrulanmış (en az 2 yayıncı) her haber adaydır; Gemini önem sırası verir, en önemlisi önce paylaşılır
+  min_score: 15            # bunun altı (burç, tarif, tık tuzağı) Gemini'ye hiç sorulmaz
+  min_worth: 4             # Gemini önem puanı (1-10); 1-3 paylaşılmaz
+  urgent_worth: 9          # bu ve üstü "son dakika": sıra ve ara beklemez
+  max_ai_per_day: 120      # anlık haber için günlük Gemini çağrısı; kalan ücretsiz limit Reels'lere ayrılır
+  max_ai_per_hour: 8
+  max_ai_per_run: 3
   max_posts_per_day: 20    # Instagram API sınırı ~50/24 saat; güvenli pay bırakıyoruz
   min_minutes_between: 25  # iki anlık gönderi arası en az süre
   approval_mode: true      # true: paylaşmadan önce onay bekler (başlangıç için önerilir)
