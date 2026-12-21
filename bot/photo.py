@@ -69,6 +69,10 @@ def _person_names(subject: str) -> list[str]:
 
 
 SKIP = re.compile(r"logo|map|harita|flag|bayrak|diagram|chart|graph|coat of arms|arma|screenshot|poster", re.I)
+# Çizim, çizgi film, 3D/yapay zekâ görseli haber kartına konmaz (kullanıcı 21.12: "çocukça" görseller)
+DRAWN = re.compile(r"cartoon|illustrat|drawing|clip ?art|vector|render|\b3d\b|ai[- ]generated|anime|comic|"
+                   r"character|figure|figurine|doll|toy|lego|emoji|\bicon\b|sketch|mascot|karikat|çizim|çizgi", re.I)
+
 
 
 def _scene_names(keywords: str) -> list[str]:
@@ -81,6 +85,7 @@ def _scene_names(keywords: str) -> list[str]:
     return [p["title"].removeprefix("File:") for p in s
             if p.get("imageinfo") and p["imageinfo"][0].get("width", 0) >= MIN_W
             and p["imageinfo"][0].get("height", 0) >= MIN_SIDE and not SKIP.search(p["title"])
+            and not DRAWN.search(p["title"])
             and any(k[:-1] in p["title"].casefold() for k in words)][:8]
 
 
@@ -104,7 +109,8 @@ def _pixabay_urls(keywords: str) -> list[str]:
         r.raise_for_status()
     except requests.RequestException as e:
         raise RuntimeError(str(e).split("?")[0]) from None   # hata adresinde anahtar var: yazdırma
-    urls = [h["largeImageURL"] for h in r.json().get("hits", [])]   # yatay: 1280 geniş
+    urls = [h["largeImageURL"] for h in r.json().get("hits", [])      # yatay: 1280 geniş
+            if not DRAWN.search(h.get("tags", ""))]
     db().execute("INSERT OR REPLACE INTO pixabay VALUES(?,?,?)", (q, time.time(), json.dumps(urls))).connection.commit()
     return urls
 

@@ -54,11 +54,15 @@ def fit_text(draw, text: str, weight: str, width: int, max_lines: int, start: in
     return f, lines
 
 
-def draw_lines(draw, xy, lines, f, fill, spacing: float = 1.18) -> int:
+def draw_lines(draw, xy, lines, f, fill, spacing: float = 1.18, shadow: bool = False) -> int:
     x, y = xy
     lh = int(f.size * spacing)
     for ln in lines:
-        draw.text((x, y), ln, font=f, fill=fill)
+        if shadow:                                         # fotoğraf üstünde okunsun diye koyu gölge ve kontur
+            draw.text((x + 3, y + 3), ln, font=f, fill=T["bg"])
+            draw.text((x, y), ln, font=f, fill=fill, stroke_width=2, stroke_fill=T["bg"])
+        else:
+            draw.text((x, y), ln, font=f, fill=fill)
         y += lh
     return y
 
@@ -99,19 +103,59 @@ def footer(draw, w: int, h: int, sources: str = "") -> None:
 W, H = 1080, 1350
 
 
+def _face(photo: Image.Image):
+    """En büyük yüzün kutusu (x, y, w, h) ya da None. OpenCV'nin hazır yüz modeli, internet gerekmez."""
+    try:
+        import cv2
+        import numpy as np
+        small = photo.convert("L"); k = 900 / max(small.size)
+        if k < 1:
+            small = small.resize((round(small.width * k), round(small.height * k)))
+        else:
+            k = 1
+        det = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+        faces = det.detectMultiScale(np.asarray(small), scaleFactor=1.1, minNeighbors=6,
+                                     minSize=(max(30, small.width // 20),) * 2)
+    except Exception:  # noqa: BLE001
+        return None
+    if len(faces) == 0:
+        return None
+    x, y, w, h = max(faces, key=lambda f: f[2] * f[3])
+    return x / k, y / k, w / k, h / k
+
+
+def _crop(photo: Image.Image, ph_h: int, visible: int) -> Image.Image:
+    """Fotoğrafı W x ph_h boyutuna kırpar. Yüz varsa kafanın tamamı ve üstünde boşluk kalır,
+    yüz yazının üstündeki görünür bölgeye (0..visible) oturur."""
+    photo = photo.convert("RGB")
+    s = max(W / photo.width, ph_h / photo.height)
+    sw, sh = round(photo.width * s), round(photo.height * s)
+    big = photo.resize((sw, sh), Image.LANCZOS)
+    f = _face(photo)
+    if f:
+        fx, fy, fw, fh = (v * s for v in f)
+        left = fx + fw / 2 - W / 2
+        top = fy + fh / 2 - visible * 0.42                 # yüz merkezi görünür bölgenin ~%42'sinde
+        top = min(top, fy - fh * 0.55)                     # saç ve alın kesilmesin
+    else:                                                  # yüz yoksa: dikeyde üst, yatayda üst-orta
+        left = (sw - W) / 2
+        top = (sh - ph_h) * (0.1 if photo.height > photo.width else 0.3)
+    left = round(min(max(0, left), sw - W)); top = round(min(max(0, top), sh - ph_h))
+    return big.crop((left, top, left + W, top + ph_h))
+
+
 def _paste_photo(img: Image.Image, photo: Image.Image, text_top: int) -> None:
-    """Fotoğraf kartın yazı üstündeki bölümünü kaplar; alt kenarı koyu zemine doğru kararır.
-    Bölüm yazıya göre ~1080x700-900: yatay fotoğraf yanlardan az kesilir, büyütülüp bulanıklaşmaz."""
-    ph_h = max(720, min(H, text_top + 80))
-    # Dikey portrelerde yüz üsttedir: kırpmayı yukarıya yakın tut
-    ph = ImageOps.fit(photo.convert("RGB"), (W, ph_h), Image.LANCZOS,
-                      centering=(0.5, 0.15 if photo.height > photo.width else 0.45))
-    img.paste(ph, (0, 0))
-    fade0, fade1 = text_top - 420, text_top - 40
+    """Fotoğraf kartın üst dörtte üçünü kaplar (kullanıcı 21.12: fotoğraf az görünüyordu)."""
+    ph_h = min(H, max(round(H * 0.75), text_top + 80))   # fotoğraf koyu zeminin tam olduğu yere kadar iner
+    img.paste(_crop(photo, ph_h, text_top - 120), (0, 0))
+    # Koyu zemin yalnız alt çeyrekte tam (kullanıcı 21.12). Yukarı doğru uzun ve yumuşak bir renk
+    # geçişiyle şeffaflaşır: çizgi ya da ani açılma yok. Yazı uzunluğundan bağımsız (kullanıcı 21.12).
+    full = round(H * 0.75)
+    fade0 = round(H * 0.4)                             # her fotoğraflı kartta aynı: üst %40 tamamen açık
     mask = Image.new("L", (1, H))
     for yy in range(H):
-        t = min(1.0, max(0.0, (yy - fade0) / (fade1 - fade0)))
-        mask.putpixel((0, yy), round(25 + 230 * t * t * (3 - 2 * t)))   # üstte hafif, yazı altında tam zemin (kenar görünmez)
+        t = min(1.0, max(0.0, (yy - fade0) / (full - fade0)))
+        mask.putpixel((0, yy), round(255 * t * t * (3 - 2 * t)))
     img.paste(Image.new("RGB", (W, H), T["bg"]), (0, 0), mask.resize((W, H)))
 
 
@@ -123,7 +167,7 @@ def news_card(story_id: str, category: str, headline: str, body: str, sources: l
     img, d = base(W, H)
     gap = 80 if photo else 100                             # başlık ile detay arası (çizgi dahil)
     bottom = H - 150                                       # alt bilginin üstü
-    max_h = 720 if photo else bottom - 250                 # metnin kaplayabileceği en fazla yükseklik
+    max_h = 600 if photo else bottom - 250                 # metnin kaplayabileceği en fazla yükseklik
     hs, bs = (68, 40) if photo else (88, 46)
     while True:                                            # sığana kadar başlık ve detayı birlikte küçült
         hf, hl = fit_text(d, headline, "Black", W - 140, 4 if photo else 5, hs, 40)
@@ -142,9 +186,9 @@ def news_card(story_id: str, category: str, headline: str, body: str, sources: l
         cy = y - 90 if photo else 90
         chip(d, (70, cy), "SON DAKİKA", T["accent"])
 
-    y = draw_lines(d, (70, y), hl, hf, T["text"])
+    y = draw_lines(d, (70, y), hl, hf, T["text"], shadow=bool(photo))
     d.rectangle((70, y + 24, 190, y + 32) if photo else (70, y + 34, 190, y + 42), fill=color)
-    draw_lines(d, (70, y + gap), bl, bf, T["text"], 1.42)
+    draw_lines(d, (70, y + gap), bl, bf, T["text"], 1.42, shadow=bool(photo))
     footer(d, W, H, ", ".join(dict.fromkeys(sources)))
     p = str(OUT / f"{story_id}.jpg"); img.save(p, quality=92)
     return [p]
