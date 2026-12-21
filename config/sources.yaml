@@ -53,4 +53,8 @@ quake:
   afad_url: "https://servisnet.afad.gov.tr/apigateway/deprem/apiv2/event/filter"
   min_magnitude_post: 5.0     # Türkiye'de bu ve üstü anında paylaşılır
   min_magnitude_foreign: 6.0  # komşu ülkelerdeki deprem ancak bu büyüklükte paylaşılır
+  watch_seconds: 30          # nöbetçi AFAD'ı bu sıklıkla kontrol eder
+  watch_minutes: 345         # bir nöbet ~5 saat 45 dk; sonra yenisi başlar
+  watch_max_age_min: 20      # bundan eski deprem anlık paylaşılmaz (geç kalmış olur)
+  auto_post: false           # true: deprem kartı onay beklemeden paylaşılır (kullanıcı izni gerekir)
   min_magnitude_list: 4.5     # günlük özete girebilir

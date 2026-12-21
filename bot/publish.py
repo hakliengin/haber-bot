@@ -115,6 +115,17 @@ def ask_approval(ref: str, caption: str, paths: list[str]) -> bool:
     return True
 
 
+def notify(text: str, paths: list[str]) -> None:
+    """Telegram'a bilgi amaçlı görsel ve metin yollar (onay istemez)."""
+    chat = os.environ.get("TELEGRAM_CHAT_ID")
+    if not chat:
+        return
+    for p in paths[:1]:
+        with open(p, "rb") as fh:
+            _tg("sendPhoto", data={"chat_id": chat}, files={"photo": fh})
+    _tg("sendMessage", data={"chat_id": chat, "text": text[:3000]})
+
+
 def read_decisions() -> dict[str, str]:
     """Telegram'dan gelen /onay ve /red komutlarını oku -> {ref: 'onay'|'red'}"""
     res = _tg("getUpdates", data={"timeout": 0})

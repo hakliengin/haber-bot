@@ -1,0 +1,35 @@
+name: deprem-nobetcisi
+
+# AFAD'ı yaklaşık 30 saniyede bir kontrol eder. Bir nöbet ~5 saat 45 dakika sürer;
+# 30 dakikada bir tetiklenir, biri bitince sıradaki hemen başlar (aynı anda tek nöbet).
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+concurrency: { group: deprem, cancel-in-progress: false }
+
+permissions:
+  contents: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TZ: Europe/Istanbul
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - uses: actions/cache/restore@v4
+        with: { path: data, key: "quake-${{ github.run_id }}", restore-keys: "quake-" }
+      - run: python main.py watch-quakes
+      - uses: actions/cache/save@v4
+        if: always()
+        with: { path: data, key: "quake-${{ github.run_id }}" }

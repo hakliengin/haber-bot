@@ -29,9 +29,9 @@ def fetch_quakes(hours: int = 24) -> list:
     return out
 
 
-def pending_big_quakes() -> list:
+def pending_big_quakes(max_age: int = 3 * 3600) -> list:
     """Paylaşılacak depremler: Türkiye'de >= 5.0, komşu ülkelerde >= 6.0 (son 3 saat)."""
     cfg = SOURCES["quake"]
     rows = db().execute("SELECT * FROM quakes WHERE status='new' AND mag>=? AND ts>=? ORDER BY ts",
-                        (cfg["min_magnitude_post"], time.time() - 3 * 3600)).fetchall()
+                        (cfg["min_magnitude_post"], time.time() - max_age)).fetchall()
     return [r for r in rows if r["country"] in ("Türkiye", None) or r["mag"] >= cfg["min_magnitude_foreign"]]

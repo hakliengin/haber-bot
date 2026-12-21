@@ -16,7 +16,7 @@ import sys
 import time
 
 from bot import design, photo, publish, video, writer
-from bot.core import SETTINGS, db
+from bot.core import SETTINGS, SOURCES, db
 from bot.scan import already_covered, run_scan, sources_of, top_stories
 
 HASHTAGS = {"gundem": "#gündem #sondakika #haber", "siyaset": "#siyaset #gündem #haber",
@@ -45,11 +45,13 @@ def mark(story_id: str, status: str) -> None:
 
 
 # ---------- Hazırlık ----------
-def prepare_quakes() -> None:
+def prepare_quakes(max_age: int = 3 * 3600) -> list:
+    """Yeni büyük depremlerin kartını hazırlayıp kuyruğa ekler; eklenen ref'leri döndürür."""
+    refs = []
     try:
         from bot.quake import fetch_quakes, pending_big_quakes
-        fetch_quakes(6)
-        for q in pending_big_quakes():
+        fetch_quakes(1)
+        for q in pending_big_quakes(max_age):
             files = design.quake_card(q["id"], q["mag"], q["place"], q["depth"], q["ts"])
             mag, dep = f"{q['mag']:.1f}".replace(".", ","), f"{q['depth']:.1f}".replace(".", ",")
             src = "\n\nKaynak: AFAD" if SETTINGS.get("show_sources") else ""
@@ -57,8 +59,30 @@ def prepare_quakes() -> None:
                    f"{src}\n\n{HASHTAGS['deprem']}")
             enqueue(f"q{q['id']}", "carousel", cap, files)
             db().execute("UPDATE quakes SET status='queued' WHERE id=?", (q["id"],)).connection.commit()
+            refs.append(f"q{q['id']}")
     except Exception as e:  # noqa: BLE001
         print(f"  ! deprem kontrolü: {e}")
+    return refs
+
+
+def cmd_watch_quakes() -> None:
+    """Deprem nöbetçisi: AFAD'ı ~30 sn'de bir kontrol eder, Gemini'yi beklemeden hazır şablonla paylaşır."""
+    cfg = SOURCES["quake"]
+    end = time.time() + cfg["watch_minutes"] * 60
+    while time.time() < end:
+        for ref in prepare_quakes(max_age=cfg["watch_max_age_min"] * 60):
+            row = db().execute("SELECT * FROM queue WHERE ref=?", (ref,)).fetchone()
+            print(f"  ! deprem: {ref}", flush=True)
+            if cfg["auto_post"]:                       # yalnızca kullanıcı izin verince açılır
+                try:
+                    _publish(row)
+                except Exception as e:  # noqa: BLE001
+                    print(f"  ! paylaşım hatası {ref}: {e}")
+            else:
+                publish.notify("Deprem kartı hazır (otomatik deprem paylaşımı kapalı):\n\n" + row["caption"],
+                               json.loads(row["files"]))
+                db().execute("UPDATE queue SET status='shown' WHERE ref=?", (ref,)).connection.commit()
+        time.sleep(cfg["watch_seconds"])
 
 
 def rank_new() -> None:
@@ -148,7 +172,11 @@ def process_queue() -> None:
 # ---------- Komutlar ----------
 def cmd_run() -> None:
     run_scan()
-    prepare_quakes()
+    try:
+        from bot.quake import fetch_quakes
+        fetch_quakes(6)                                    # günlük özet için kaydet; paylaşımı nöbetçi yapar
+    except Exception as e:  # noqa: BLE001
+        print(f"  ! deprem kaydı: {e}")
     prepare_instant()
     process_queue()
 
@@ -267,7 +295,7 @@ def cmd_demo() -> None:
 if __name__ == "__main__":
     cmds = {"run": cmd_run, "daily": cmd_daily, "special": cmd_special, "top": cmd_top,
             "demo": cmd_demo, "check-sources": cmd_check_sources, "check-ai": cmd_check_ai,
-            "preview": cmd_preview}
+            "preview": cmd_preview, "watch-quakes": cmd_watch_quakes}
     c = sys.argv[1] if len(sys.argv) > 1 else "run"
     if c not in cmds:
         print(__doc__); sys.exit(1)
