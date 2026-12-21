@@ -63,7 +63,7 @@ STYLE = ("Okuyan haberi görselden anlasın, başka yere bakmasın. Başlık SON
          "('Ankara', 'AA') yazma; yalnız haberin içindeki kişileri, gerekiyorsa, yaz.")
 
 
-def _gemini(prompt: str, max_tokens: int = 600) -> str | None:
+def _gemini(prompt: str, max_tokens: int = 600, wait: int = 40) -> str | None:
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
         return None
@@ -80,7 +80,7 @@ def _gemini(prompt: str, max_tokens: int = 600) -> str | None:
             if i == len(models):
                 time.sleep(15)
             r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                              headers={"x-goog-api-key": key}, json=body, timeout=40)
+                              headers={"x-goog-api-key": key}, json=body, timeout=wait)
             if r.status_code < 400:
                 break
             print(f"  ! Gemini {model} {r.status_code}: {' '.join(r.text.split())[:160]}")
@@ -156,7 +156,7 @@ def write_story(title: str, sources: list, taste: str = "") -> dict:
     return {"headline": title[:90], "body": body, "detail": body, "tts": f"{title}. {body}", "worth": None}
 
 
-def _claude(prompt: str, _max_tokens: int = 0) -> str | None:
+def _claude(prompt: str, _max_tokens: int = 0, wait: int = 0) -> str | None:
     """Yedek yazar (kullanıcı 21.12): Gemini yarım saat cevap vermezse günlük özet metnini Claude yazar.
     Araç yok, tek tur: yalnız metin. Claude komutu gerekirse ilk kullanımda kurulur."""
     import shutil
@@ -195,7 +195,7 @@ def write_daily(items: list[tuple[str, list]], claude: bool = False) -> list[dic
                   'Türkçe ses okuyacak: İngilizce ve yabancı kelimeleri Türkçe okunuşuyla yaz (Made in -> meyd in, '
                   'Netflix -> netfliks, Black Friday -> blek fraydey), kısaltmayı okunduğu gibi yaz (NATO -> nato, ABD -> a be de)", "subject": "haberin merkezindeki kişi, kurum ya da '
                   'yerin Türkçe Vikipedi madde adı; acı/afet haberinde boş bırak", "same_as": "aynı olay daha önceki bir maddedeyse onun '
-                  'numarası, değilse 0"}]} (items her haber için sırayla)', 4096)   # 2000'de cevap yarıda kalabiliyordu
+                  'numarası, değilse 0"}]} (items her haber için sırayla)', 4096, 180)   # uzun istek: 40 sn yetmedi (21.12)   # 2000'de cevap yarıda kalabiliyordu
     if raw:
         try:
             # Model bazen JSON'u ``` içine koyar ya da sonuna metin ekler: write_story gibi esnek oku
