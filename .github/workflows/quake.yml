@@ -10,6 +10,7 @@ on:
 concurrency: { group: deprem, cancel-in-progress: false }
 
 permissions:
+  actions: write              # bitince kendini yeniden başlatabilsin
   contents: write
 
 jobs:
@@ -33,3 +34,13 @@ jobs:
       - uses: actions/cache/save@v4
         if: always()
         with: { path: data, key: "quake-${{ github.run_id }}" }
+
+      # GitHub zamanlayıcısı güvenilmez: iş bitince kendini yeniden başlatır (kimsenin elle başlatması gerekmez)
+      - name: Kendini yeniden başlat
+        if: always() && true
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          curl -s -o /dev/null -w "yeniden başlatma: %{http_code}\n" -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/quake.yml/dispatches" \
+            -d '{"ref":"main"}'
