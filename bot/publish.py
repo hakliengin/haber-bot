@@ -111,9 +111,10 @@ def ask_approval(ref: str, caption: str, paths: list[str]) -> bool:
         with open(p, "rb") as fh:
             _tg(kind, data={"chat_id": chat}, files={"video" if kind == "sendVideo" else "photo": fh})
     no_photo = ref.startswith("q") or (paths and paths[0].endswith(".mp4"))   # deprem kartı ve video
-    foto = "" if no_photo else f"\nFotoğrafı değiştir: /foto_{ref}"
+    # Komutlar arasında boş satır: yanlışlıkla yanındakine dokunulmasın (kullanıcı 21.12)
+    foto = "" if no_photo else f"\n\nFotoğrafı değiştir: /foto_{ref}"
     _tg("sendMessage", data={"chat_id": chat,
-                             "text": f"{caption[:3000]}\n\nOnayla: /onay_{ref}\nReddet: /red_{ref}{foto}"})
+                             "text": f"{caption[:3000]}\n\nOnayla: /onay_{ref}\n\nReddet: /red_{ref}{foto}"})
     return True
 
 
