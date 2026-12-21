@@ -112,9 +112,10 @@ def _facts(sources: list, k: int = 4, chars: int = 220) -> str:
     return "\n".join(f"- [{s['publisher']}] {s['title']}. {s['summary'][:chars]}" for s in sources[:k])
 
 
-def write_story(title: str, sources: list) -> dict:
-    """{'headline','body','tts','worth'} döner. worth: 1-10 (yapay zekâ yoksa None)."""
-    raw = _gemini(f"{RULES}\n{WORTH}\n{STYLE}\nKaynaklar:\n{_facts(sources, 5, 500)}\n"
+def write_story(title: str, sources: list, taste: str = "") -> dict:
+    """{'headline','body','tts','worth'} döner. worth: 1-10 (yapay zekâ yoksa None).
+    taste: kullanıcının son onay/red kararları; puan buna göre ayarlanır."""
+    raw = _gemini(f"{RULES}\n{WORTH}\n{taste}{STYLE}\nKaynaklar:\n{_facts(sources, 5, 500)}\n"
                   'JSON döndür: {"worth": 1-10, "headline": "<=70 karakter başlık", '
                   '"body": "görselde yazacak 1-2 kısa cümle, <=170 karakter", '
                   '"detail": "gönderi açıklaması: ne oldu, öncesi, sonrası, kimi nasıl etkiliyor; 5-10 cümle. Kaynaklarda bilgi azsa kısa tut, uydurma", '
