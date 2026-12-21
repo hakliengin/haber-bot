@@ -173,10 +173,23 @@ def arastir(job: dict) -> dict | None:
     return d
 
 
+def _job(raw: str) -> dict:
+    """Elle başlatmada kutuya yapıştırılan bilgi: JSON, kıvrık tırnaklı JSON ya da düz cümle (kullanıcı 21.12:
+    kopyalanan tırnaklar bozulunca iş düştü). Düz cümle başlık sayılır."""
+    for t in (raw, raw.translate(str.maketrans({"“": '"', "”": '"', "„": '"', "‘": "'", "’": "'"}))):
+        try:
+            d = json.loads(t)
+            if isinstance(d, dict):
+                return d
+        except ValueError:
+            pass
+    return {"headline": raw.strip()[:500], "body": raw.strip()[:1500]}
+
+
 def cmd_hazirla() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     mode = os.environ.get("MODE") or "ozet"
-    job = json.loads(os.environ.get("JOB") or "{}")
+    job = _job(os.environ.get("JOB") or "{}")
     if mode == "ozet":
         dun = datetime.strptime(job["gun"], "%Y-%m-%d").date() if job.get("gun") else (_now_tr() - timedelta(days=1)).date()
         kimlik = os.environ.get("KIMLIK") or f"ozet{dun:%Y%m%d}"
