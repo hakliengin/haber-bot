@@ -13,6 +13,7 @@ import re
 import time
 
 import requests
+from urllib.parse import urljoin
 from PIL import Image
 
 from .core import clean_html
@@ -252,7 +253,7 @@ def _article_images(links: list[str]):
     for link in links[:6]:
         try:
             m = OG.search(requests.get(link, headers=BROWSER, timeout=10).text[:400000])
-            u = m and html.unescape(m.group(1) or m.group(2))
+            u = m and urljoin(link, html.unescape(m.group(1) or m.group(2)).strip())   # "/resim.jpg" gibi eksik adres
             if not u or u in seen or GENERIC.search(u):
                 continue
             seen.add(u)
