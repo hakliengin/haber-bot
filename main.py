@@ -170,7 +170,8 @@ def build_card(st, w: dict, names: list[str], urgent: bool, skip: int = 0) -> tu
     links = [r["link"] for r in sources_of(st["id"]) if r["link"]]
     ph = None if st["category"] == "deprem" else photo.for_story(w, skip, links)
     files = design.news_card(st["id"], st["category"], w["headline"], w["body"], names,
-                             breaking=urgent, photo=ph and ph["image"], photo2=ph and ph["image2"])
+                             breaking=urgent, photo=ph and ph["image"], photo2=ph and ph["image2"],
+                             detail=w["detail"])
     cap = caption(w["headline"], w["detail"], names, st["category"])
     if ph and ph.get("credit"):
         cap += f"\n\n{ph['credit']}"
@@ -251,7 +252,8 @@ def prepare_instant() -> None:
     """Sırada bekleyenlerden en önemlisini hazırla."""
     cfg, con = SETTINGS["publish"], db()
     rank_new()
-    n, last = con.execute("SELECT COUNT(*), MAX(ts) FROM queue WHERE kind!='reel' AND ts>=?", (time.time() - 86400,)).fetchone()
+    # Sınır GERÇEK paylaşımları sayar (posts); onaya gönderilen kartlar sayılmaz (21.12: sınır dolu sanıyordu)
+    n, last = con.execute("SELECT COUNT(*), MAX(ts) FROM posts WHERE kind!='reel' AND ts>=?", (time.time() - 86400,)).fetchone()
     sent = 0
     for st in con.execute("""SELECT s.*, w.worth, w.data FROM stories s JOIN written w ON w.story=s.id
             WHERE s.status='new' AND s.last_seen>=? ORDER BY w.worth DESC, s.score DESC""", (time.time() - 6 * 3600,)).fetchall():
@@ -367,7 +369,7 @@ def cmd_loop() -> None:
             except Exception as e:  # noqa: BLE001
                 print(f"  ! {name}: {type(e).__name__}: {e}", flush=True)
         now = datetime.now(TZ)
-        ref = f"gunsonu{time.strftime('%Y%m%d')}"
+        ref = f"gs{time.strftime('%Y%m%d')}"
         con0 = db()                                     # paylaşılamayan (dosyası kaybolan) özet bir kez yeniden yapılır
         if con0.execute("SELECT 1 FROM queue WHERE ref=? AND status IN ('failed','expired')", (ref,)).fetchone() \
                 and not con0.execute("SELECT 1 FROM daily_tried WHERE day=?", (ref + "_r",)).fetchone():
@@ -432,7 +434,7 @@ def cmd_daily() -> None:
     groups = same_event_groups(cands)                      # aynı olayın farklı haberleri tek madde olur
     cands = [g[0] for g in groups]
     items = [(g[0]["title"], [src for s in g for src in sources_of(s["id"])]) for g in groups]
-    ref0 = f"gunsonu{time.strftime('%Y%m%d')}"
+    ref0 = f"gs{time.strftime('%Y%m%d')}"
     n = db().execute("SELECT COUNT(*) FROM daily_tried WHERE day LIKE ?", (ref0 + "_d%",)).fetchone()[0]   # erteleme sayısı
     # TEK yapay zekâ çağrısı; Gemini yarım saattir yazamıyorsa son denemede Claude yazar (yedek, kullanıcı 21.12)
     texts = writer.write_daily(items, claude=n >= 6) if items else []
@@ -477,7 +479,7 @@ def cmd_daily() -> None:
     credits = list(dict.fromkeys(t["credit"] for t in texts if t.get("credit")))
     if credits:                                            # Wikimedia CC BY lisans şartı: en sonda
         cap += "\n\n" + "\n".join(credits)
-    ref = f"gunsonu{time.strftime('%Y%m%d')}"
+    ref = f"gs{time.strftime('%Y%m%d')}"
     if db().execute("SELECT 1 FROM queue WHERE ref=?", (ref,)).fetchone():   # aynı gün yeniden yapıldıysa
         ref += time.strftime("_%H%M")
     no_ai = [i for i, t in enumerate(texts, 1) if t.get("ai") is False]
