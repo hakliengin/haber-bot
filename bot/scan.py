@@ -270,7 +270,9 @@ def top_stories(hours: float = 24, limit: int = 10, only_new: bool = False):
     con = db()
     q = "SELECT * FROM stories WHERE verified=1 AND score>0 AND first_seen>=?"
     if only_new:
-        q += " AND status='new'"
+        # Hiç puanlanmamış olay: ilk görülme değil SON haber zamanına bakılır. Sabah açılan ve gün boyu yeni haber
+        # toplayan olay ilk görülmeye göre 6 saati aşınca hiç puanlanmıyordu (21.12)
+        q = "SELECT * FROM stories WHERE verified=1 AND score>0 AND last_seen>=? AND status='new'"
     return con.execute(q + " ORDER BY score DESC LIMIT ?", (time.time() - hours * 3600, limit)).fetchall()
 
 
