@@ -45,7 +45,8 @@ STYLE = ("Okuyan haberi görselden anlasın, başka yere bakmasın. Başlık SON
          "Seslendirme (tts) metni okunurken anlaşılsın: noktalama eksiksiz olsun; birden çok kişi adı varsa "
          "aralarına virgül koy, son ikisini 've' ile bağla; ad listesinin hemen arkasına yer ya da başka ad yazma, "
          "yeni cümle başlat (yanlış: 'A B, C D Ankara'da', doğru: 'A B ve C D gözaltına alındı. Olay Ankara'da "
-         "yaşandı.'). Parantez, kısaltma ve simge kullanma.")
+         "yaşandı.'). Parantez, kısaltma ve simge kullanma. Muhabir adı, ajans adı ve şehir başlığı "
+         "('Ankara', 'AA') yazma; yalnız haberin içindeki kişileri, gerekiyorsa, yaz.")
 
 
 def _gemini(prompt: str, max_tokens: int = 600) -> str | None:
@@ -142,24 +143,30 @@ def write_daily(items: list[tuple[str, list]]) -> list[dict]:
                   '"worth": 1-10, "headline": "ekranda, sonucu söyleyen <=60 karakter", "tts": "seslendirme, 1-2 '
                   'kısa cümle, <=150 karakter, başlığı aynen tekrar etmesin, isimler virgül ve ve ile ayrılsın", "subject": "haberin merkezindeki kişi, kurum ya da '
                   'yerin Türkçe Vikipedi madde adı; acı/afet haberinde boş bırak", "same_as": "aynı olay daha önceki bir maddedeyse onun '
-                  'numarası, değilse 0"}]} (items her haber için sırayla)', 2000)
+                  'numarası, değilse 0"}]} (items her haber için sırayla)', 4096)   # 2000'de cevap yarıda kalabiliyordu
     if raw:
         try:
-            obj = json.loads(raw)
+            # Model bazen JSON'u ``` içine koyar ya da sonuna metin ekler: write_story gibi esnek oku
+            obj = json.JSONDecoder().raw_decode(raw[re.search(r"[\[{]", raw).start():])[0]
             lst = obj.get("items") if isinstance(obj, dict) else obj
-            if isinstance(lst, list) and len(lst) == len(items):
-                for d in lst:
+            if isinstance(lst, list) and lst:
+                by_i = {}
+                for n, d in enumerate(lst, 1):
+                    try:
+                        by_i[int(d.get("i") or n)] = d
+                    except (TypeError, ValueError):
+                        by_i[n] = d
+                out = []
+                for n, (title, _) in enumerate(items, 1):    # eksik madde: yalnız başlık okunur
+                    d = by_i.get(n) or {"headline": title[:80], "tts": title, "worth": 0}
                     d["worth"] = int(d.get("worth") or 0)
                     try:
                         d["same_as"] = int(d.get("same_as") or 0)
                     except (TypeError, ValueError):
                         d["same_as"] = 0
-                return lst
-        except (json.JSONDecodeError, ValueError, TypeError):
-            pass
-    out = []
-    for title, src in items:
-        summ = max((s["summary"] for s in src), key=len, default="")
-        out.append({"headline": title[:80], "tts": f"{title.rstrip('.')}. {_first_sentences(summ, 1, 180)}".strip(),
-                    "worth": None})
-    return out
+                    out.append(d)
+                return out
+        except (json.JSONDecodeError, ValueError, TypeError, AttributeError):
+            print(f"  ! Günlük özet cevabı okunamadı: {raw[:200]!r}")
+    # Yapay zekâ yoksa yalnız başlık okunur: site özetleri muhabir adı, şehir ve yarım cümle içeriyor (21.12)
+    return [{"headline": title[:80], "tts": title, "worth": None} for title, _ in items]
