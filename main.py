@@ -410,6 +410,23 @@ def cmd_daily() -> None:
         t["category"] = s["category"]
         t["links"] = [r["link"] for r in srcs if r["link"]]
     texts = [t for t in texts if not t.get("same_as")]     # Gemini "bu, önceki maddeyle aynı olay" dediyse at
+    # Yapay zekânın yazamadığı haber atılır: yalnız başlık okunan özet gönderilmez (kullanıcı 21.12).
+    # Hiçbiri ya da yetecek kadarı yazılamadıysa (Gemini yoğun) özet ertelenir, döngü 5 dk sonra yine dener.
+    ok = [t for t in texts if t.get("ai") is not False]
+    if len(ok) < cfg["min_items"]:
+        ref0 = f"daily{time.strftime('%Y%m%d')}"
+        n = db().execute("SELECT COUNT(*) FROM daily_tried WHERE day LIKE ?", (ref0 + "%",)).fetchone()[0]
+        con = db()
+        if n <= 6:
+            con.execute("DELETE FROM daily_tried WHERE day=?", (ref0,))
+            con.execute("INSERT INTO daily_tried VALUES(?)", (f"{ref0}_d{n}",)); con.commit()
+            print(f"Günlük özet ertelendi: yapay zekâ yalnız {len(ok)} haberi yazabildi ({n}. deneme)")
+        else:
+            from bot import publish
+            publish.notify("⚠️ Günlük özet bugün yapılamadı: yapay zekâ (Gemini) yarım saat boyunca cevap vermedi.")
+            print("Günlük özet yapılamadı: yapay zekâ cevap vermedi")
+        return
+    texts = ok
     texts = sorted((t for t in texts if worth_ok(t)), key=lambda t: -(t.get("worth") or 0))[:cfg["max_items"]]
     limit = cfg.get("max_seconds", 115)                    # video en fazla ~2 dakika: en önemsizden kırp
     while len(texts) > cfg["min_items"] and 10 + sum(len(t["tts"]) / 14 + 1.2 for t in texts) > limit:
