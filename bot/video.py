@@ -23,7 +23,9 @@ def _ease(t: float) -> float:
     return 1 - (1 - t) ** 3
 
 
-SFX_VOL = 0.22     # efektler sesin altında kalsın: duyulur ama rahatsız etmez
+SFX_VOL = 0.18     # efektler sesin altında kalsın: duyulur ama rahatsız etmez
+LEAD = 0.9         # videonun başında, ses başlamadan önceki sessizlik (ilk kelime yutulmasın)
+FADE = 0.03        # her ses parçasının başına/sonuna çok kısa geçiş: "çıt" sesi olmasın
 
 
 def _bg(seg: dict) -> Image.Image | None:
@@ -109,14 +111,15 @@ def _caption(words: list, t: float) -> Image.Image | None:
 
 
 def _sfx(tmp: Path, starts: list[tuple[float, str]], total: float) -> Path | None:
-    """Kendi ürettiğimiz hafif efektler (indirme yok, lisans derdi yok): girişte yumuşak vuruş,
-    haber geçişlerinde kısa 'whoosh'. Ses seviyesi düşük tutulur."""
+    """Kendi ürettiğimiz hafif efektler (indirme yok, lisans derdi yok). Sert vuruş ya da cızırtılı gürültü
+    YOK (kullanıcı istemiyor): girişte yumuşak 'pop', haber geçişlerinde boğuk, hava gibi kısa 'whoosh'."""
     if not starts:
         return None
     kinds = {
-        "boom": "sine=f=55:d=0.7,afade=t=out:st=0.05:d=0.65,volume=1.6",
-        "whoosh": "anoisesrc=d=0.45:c=pink:a=0.5,highpass=f=500,lowpass=f=4000,"
-                  "afade=t=in:d=0.2,afade=t=out:st=0.2:d=0.25",
+        "pop": "aevalsrc='0.6*sin(2*PI*(520+900*t)*t)*exp(-t*28)':s=44100:d=0.18,"
+               "afade=t=in:d=0.005,afade=t=out:st=0.12:d=0.06",
+        "whoosh": "anoisesrc=d=0.55:c=brown:a=0.6,highpass=f=150,lowpass=f=1100,"
+                  "afade=t=in:d=0.28:curve=qsin,afade=t=out:st=0.28:d=0.27:curve=qsin",
     }
     for k, flt in kinds.items():
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", flt, "-ar", "44100",
@@ -143,10 +146,16 @@ def render(segments: list[dict], name: str) -> tuple[Path, int]:
     for i, s in enumerate(segments):
         mp3, wd = tts.synth_words(s["tts"], tmp / f"a{i}.mp3")
         chars += len(s["tts"])
-        dur = tts.duration(mp3) + PAD
+        speech = tts.duration(mp3)
+        lead = LEAD if i == 0 else 0.0
+        dur = lead + speech + PAD
+        wd = [(a + lead, b + lead, w) for a, b, w in wd]
+        ms = int(lead * 1000)
         wav = tmp / f"a{i}.wav"
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp3), "-af",
-                        f"apad,atrim=0:{dur:.3f}", "-ar", "44100", "-ac", "1", str(wav)], check=True)
+                        f"afade=t=in:d={FADE},afade=t=out:st={max(0.0, speech - FADE):.3f}:d={FADE},"
+                        f"adelay={ms}|{ms},apad,atrim=0:{dur:.3f}", "-ar", "44100", "-ac", "1", str(wav)],
+                       check=True)
         durs.append(dur); wavs.append(wav); words.append(wd)
     (tmp / "list.txt").write_text("".join(f"file '{w.as_posix()}'\n" for w in wavs))
     voice = tmp / "voice.wav"
@@ -156,7 +165,7 @@ def render(segments: list[dict], name: str) -> tuple[Path, int]:
     starts, t0 = [], 0.0
     for s, dur in zip(segments, durs):
         if s["kind"] == "intro":
-            starts.append((t0, "boom"))
+            starts.append((t0 + LEAD - 0.25, "pop"))
         elif s["kind"] == "item":
             starts.append((max(0.0, t0 - 0.15), "whoosh"))
         t0 += dur
@@ -218,8 +227,9 @@ def daily_segments(items: list[dict]) -> list[dict]:
     for i, it in enumerate(items, 1):
         segs.append({"kind": "item", "num": i, "title": it["headline"], "category": it.get("category"),
                      "tts": it["tts"], "photo": it.get("photo"), "date": date})
-    segs.append({"kind": "outro", "title": "Dünün özeti bu kadar",
-                 "sub": SETTINGS["account_name"], "tts": "Dünün özeti bu kadar."})
+    segs.append({"kind": "outro", "title": "Gündem özetinin sonuna geldik",
+                 "sub": SETTINGS["account_name"],
+                 "tts": "Gündem özetinin sonuna geldik. Yarın sabah yeniden birlikteyiz."})
     return segs
 
 

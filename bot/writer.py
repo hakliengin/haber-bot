@@ -122,11 +122,16 @@ def write_daily(items: list[tuple[str, list]]) -> list[dict]:
     """Günlük özet: tüm haberler TEK çağrıda (token tasarrufu)."""
     block = "\n\n".join(f"#{i+1}\n{_facts(src, 3)}" for i, (_, src) in enumerate(items))
     raw = _gemini(f"{RULES}\n{WORTH}\n{STYLE}\nAşağıda dünün aday haberleri var; 1 dakikalık 'Dün neler oldu' "
-                  f"Reels'i için yaz. Dil sade, akıcı ve tarafsız olsun; merak uyandırma ya da abartı yok.\n{block}\n"
+                  f"Reels'i için yaz. Dil sade, akıcı ve tarafsız olsun; merak uyandırma ya da abartı yok.\n"
+                  "ÇOK ÖNEMLİ: Aynı olay özette yalnızca BİR kez geçer. Farklı kaynaktan, farklı açıdan ya da bir "
+                  "kurumun aynı olayla ilgili açıklaması olsa bile (ör. şehit haberi ve Milli Savunma Bakanlığı'nın "
+                  "açıklaması, aynı depremin iki haberi) ikinci haberi ayrı madde yapma: o maddede same_as alanına "
+                  "olayın ilk geçtiği maddenin numarasını yaz, bilgisini de ilk maddenin tts'ine kat.\n{block}\n"
                   'JSON döndür: {"items": [{"i": numara, '
                   '"worth": 1-10, "headline": "ekranda, sonucu söyleyen <=60 karakter", "tts": "seslendirme, tek '
                   'kısa cümle, <=140 karakter, başlığı aynen tekrar etmesin", "subject": "haberin merkezindeki kişi, kurum ya da '
-                  'yerin Türkçe Vikipedi madde adı; acı/afet haberinde boş bırak"}]} (items her haber için sırayla)', 2000)
+                  'yerin Türkçe Vikipedi madde adı; acı/afet haberinde boş bırak", "same_as": "aynı olay daha önceki bir maddedeyse onun '
+                  'numarası, değilse 0"}]} (items her haber için sırayla)', 2000)
     if raw:
         try:
             obj = json.loads(raw)
@@ -134,6 +139,10 @@ def write_daily(items: list[tuple[str, list]]) -> list[dict]:
             if isinstance(lst, list) and len(lst) == len(items):
                 for d in lst:
                     d["worth"] = int(d.get("worth") or 0)
+                    try:
+                        d["same_as"] = int(d.get("same_as") or 0)
+                    except (TypeError, ValueError):
+                        d["same_as"] = 0
                 return lst
         except (json.JSONDecodeError, ValueError, TypeError):
             pass

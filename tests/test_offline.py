@@ -87,3 +87,13 @@ for ph in (None, Image.new("RGB", (800, 1200), "white")):
     assert img.size == (1080, 1350)
     assert all(max(img.getpixel((x, y))) < 60 for x in range(0, 1080, 4) for y in range(1205, 1228)), "metin taştı"
 print("TEST GEÇTİ")
+
+
+# Günlük özet: aynı olayın farklı haberleri tek madde, farklı olaylar ayrı kalmalı
+from main import same_event_groups
+_g = same_event_groups([{"title": t} for t in [
+    "Pençe-Kilit bölgesinde 1 asker şehit oldu", "MSB'den şehit asker için başsağlığı mesajı",
+    "Van'da 4,8 büyüklüğünde deprem", "AFAD: Van depreminde hasar tespiti sürüyor",
+    "Ankara'da trafik kazası: 2 kişi hayatını kaybetti", "İstanbul'da zincirleme kaza: 3 kişi hayatını kaybetti"]])
+assert [len(g) for g in _g] == [2, 2, 1, 1], [[x["title"] for x in g] for g in _g]
+print("aynı olay birleştirme: tamam")

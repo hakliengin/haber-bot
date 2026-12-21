@@ -226,15 +226,37 @@ def cmd_loop() -> None:
         time.sleep(max(10, SETTINGS["loop"].get("scan_seconds", 300) - (time.time() - start)))
 
 
+def same_event_groups(stories) -> list[list]:
+    """Günlük özet için: aynı olayı anlatan haberleri grupla (şehit haberi + bakanlık açıklaması, aynı depremin
+    iki haberi...). Kök kelimelerden en az 2'si ve küçük olanın üçte biri ortaksa aynı olay sayılır."""
+    from bot.core import normalize_title
+    from bot.scan import _keywords
+    common_words = {"kişi", "oldu", "öldü", "için", "ile", "yaral", "açıkl", "son", "dakik", "haber", "türki",
+                    "bir", "iki", "üç", "daha", "olan", "yeni", "büyük", "hayat", "kaybe", "gözal", "tutuk"}
+    groups: list[tuple[set, list]] = []
+    for st in stories:
+        kw = {w for w in _keywords(normalize_title(st["title"])) if w not in common_words and not w.isdigit()}
+        for gk, g in groups:
+            common = len(kw & gk)
+            if common >= 2 and common >= min(len(kw), len(gk)) / 3:
+                g.append(st); gk |= kw; break
+        else:
+            groups.append((set(kw), [st]))
+    return [g for _, g in groups]
+
+
 def cmd_daily() -> None:
     from bot import tts
     cfg = SETTINGS["daily"]
     cands = [s for s in top_stories(hours=26, limit=cfg["candidates"])
              if s["score"] >= cfg["min_score"] and s["publishers"] >= cfg["min_publishers"]]
-    items = [(s["title"], sources_of(s["id"])) for s in cands]
+    groups = same_event_groups(cands)                      # aynı olayın farklı haberleri tek madde olur
+    cands = [g[0] for g in groups]
+    items = [(g[0]["title"], [src for s in g for src in sources_of(s["id"])]) for g in groups]
     texts = writer.write_daily(items) if items else []     # TEK yapay zekâ çağrısı (+ değer puanları)
     for t, s in zip(texts, cands):
         t["category"] = s["category"]
+    texts = [t for t in texts if not t.get("same_as")]     # Gemini "bu, önceki maddeyle aynı olay" dediyse at
     texts = sorted((t for t in texts if worth_ok(t)), key=lambda t: -(t.get("worth") or 0))[:cfg["max_items"]]
     if len(texts) < cfg["min_items"]:
         print(f"Günlük özet yapılmadı: sadece {len(texts)} değerli haber var."); return
