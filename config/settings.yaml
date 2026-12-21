@@ -21,6 +21,7 @@ publish:
   approval_mode: true      # true: paylaşmadan önce onay bekler (başlangıç için önerilir)
 
 daily:
+  max_seconds: 115        # özet videosu en fazla ~2 dakika
   max_items: 12            # güne göre 3-12 haber; sakin günde az, yoğun günde çok
   min_items: 3
   candidates: 30           # Gemini'ye tek seferde sorulan aday sayısı

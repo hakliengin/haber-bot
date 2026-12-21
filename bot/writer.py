@@ -129,7 +129,7 @@ def write_daily(items: list[tuple[str, list]]) -> list[dict]:
                   "olayın ilk geçtiği maddenin numarasını yaz, bilgisini de ilk maddenin tts'ine kat.\n{block}\n"
                   'JSON döndür: {"items": [{"i": numara, '
                   '"worth": 1-10, "headline": "ekranda, sonucu söyleyen <=60 karakter", "tts": "seslendirme, tek '
-                  'kısa cümle, <=140 karakter, başlığı aynen tekrar etmesin", "subject": "haberin merkezindeki kişi, kurum ya da '
+                  'kısa cümle, <=110 karakter, başlığı aynen tekrar etmesin", "subject": "haberin merkezindeki kişi, kurum ya da '
                   'yerin Türkçe Vikipedi madde adı; acı/afet haberinde boş bırak", "same_as": "aynı olay daha önceki bir maddedeyse onun '
                   'numarası, değilse 0"}]} (items her haber için sırayla)', 2000)
     if raw:
