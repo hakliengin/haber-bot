@@ -277,7 +277,10 @@ def cmd_daily() -> None:
     path, chars = video.render(segs, f"daily_{time.strftime('%Y%m%d')}")
     cap = "Dün Türkiye'de neler oldu?\n\n" + "\n".join(
         f"{i}. {t['headline']}" for i, t in enumerate(texts, 1)) + ("\n\n" + "\n".join(credits) if credits else "")
-    enqueue(f"daily{time.strftime('%Y%m%d')}", "reel", cap, [str(path)], chars)
+    ref = f"daily{time.strftime('%Y%m%d')}"
+    if db().execute("SELECT 1 FROM queue WHERE ref=?", (ref,)).fetchone():   # aynı gün yeniden yapıldıysa
+        ref += time.strftime("_%H%M")
+    enqueue(ref, "reel", cap, [str(path)], chars)
     process_queue()
 
 
