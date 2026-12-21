@@ -21,26 +21,30 @@ fotoğraf) → `bot/design.py` (kart) → `bot/publish.py` (onay, Instagram). Ko
 - API anahtarı isteme, dosyaya ya da sohbete yazma. Anahtarlar yalnızca GitHub Secrets'ta.
 - `main` dalına ekleme, dal silme ve force push için önce kullanıcıya sor.
 
-## Durum (21 Aralık 2026)
+## Durum (21 Aralık 2026, sabah)
 - Her şey `main` dalında ve GitHub'da çalışıyor; bilgisayar kapalı olabilir. `feat/tek-sayfa-ve-secim` aynı noktada.
-- Çalışma düzeni: `bot.yml` komutu `loop` ~5,5 saat açık kalır (5 dk'da bir tarama, 08:00 sonrası günlük özet, 2 saatte bir
-  özel Reels), bitince kendini yeniden başlatır. `quake.yml` deprem nöbetçisi AFAD'ı 30 sn'de bir kontrol eder, o da kendini
-  yeniden başlatır. GitHub zamanlayıcısı güvenilmez olduğu için bu yol seçildi. Durdurmak için Actions'ta iş akışını kapat.
-- Secrets: `GEMINI_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` var. Instagram anahtarları (`IG_USER_ID`,
-  `IG_ACCESS_TOKEN`) yok. Azure yok; ses Gemini ile (`settings.yaml → tts.provider: gemini`, ses `Charon`).
-- Telegram çalışıyor: kartlar ve onay istekleri kullanıcının telefonuna geliyor (`/onay ref`, `/red ref`).
+- Sayfa: **Haber Var**, Instagram `@habervar.tr` (eski lillia.shop; `@habervar` alınamadı). Profil adı 14 gün
+  değiştirilemez. Logo: koyu zemin (#0A0D14) üstüne beyaz büyük harf "HABER VAR" → `assets/brand/logo.png`, yüklendi.
+- Çalışma düzeni: `bot.yml` komutu `loop` ~5,5 saat açık kalır (tarama `loop.scan_seconds`=120 sn, 08:00 sonrası
+  günlük özet, 2 saatte bir özel Reels), bitince kendini yeniden başlatır. `quake.yml` deprem nöbetçisi AFAD'ı 30 sn'de
+  bir kontrol eder. Bir iş akışı başlatıldığı andaki kodla çalışır: kod değişince yeni kod ancak sonraki turda devreye
+  girer (acilse eski koşuyu iptal edip Actions → Run workflow ile yenisini başlat).
+- Secrets: `GEMINI_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. Instagram anahtarları yok. Ses: Gemini `Charon`.
+- Telegram: onay istekleri geliyor. Yeni biçim tek dokunuşla `/onay_ref` ve `/red_ref` (eski biçim `/onay ref` de geçerli).
 - Seçim: her gerçek haber aday, Gemini önem puanı verir (`min_worth: 4`). Paylaşım: günde en fazla 8, en az 60 dk ara,
-  00-07 arası yalnız son dakika (önem >= 9). Renkler: son dakika kırmızı, deprem sarı, gerisi beyaz.
-- Günlük özet: sade, merak cümlesi yok, 3-12 haber, fotoğraf + yavaş yakınlaştırma + kelime kelime altyazı + hafif efekt.
+  00-07 arası yalnız son dakika. Bu yüzden onay istekleri de saatte en fazla ~1 gelir. Renkler: son dakika kırmızı, deprem
+  sarı, gerisi beyaz.
 - Test: `.venv\Scripts\python.exe tests\test_offline.py` ("TEST GEÇTİ"). Elle komut: Actions → haber-bot → Run workflow
   → cmd: `preview`, `test-card`, `check-tts`, `daily`, `telegram-id`.
+- Kurallar ve konsept: `docs/konsept.md`, `docs/kural-once-sor.md` (Claude hafızasının kopyası).
 
 ## Sıradaki işler
-- [ ] Instagram: hesap `lillia.shop` (işletme hesabı, 0 gönderi) haber sayfasına dönüşecek. Kullanıcı Facebook hesabı açtı
-      ve Meta geliştirici kaydını bitirdi. Sırada: developers.facebook.com'da uygulama oluştur (Instagram API, Instagram
-      girişi), lillia.shop'u bağla, `IG_USER_ID` ve `IG_ACCESS_TOKEN`'ı GitHub Secrets'a ekle. Jeton 60 günde bir yenilenmeli.
-- [ ] Sayfa adı ve logo: kullanıcının tasarım örneğinde "NBT" yazıyor, onaylanmadı. `settings.yaml → account_name`.
-- [ ] Gemini sesinin son denemesini kullanıcı dinleyecek (talimat okuma sorunu düzeltildi).
-- [ ] Açıklayıcı Reels (1-2 dk, tek konu, 2D animasyon/harita, basit dil): örnek Akdeniz toplantısında Türkiye'nin dışarıda
-      kalması, Avrupa'nın Türkiye'deki araba üretimini desteklememesi.
-- [ ] Obsidian "ikinci beyin" kurulumu (kullanıcı istedi, sonraya).
+- [ ] Kullanıcı: ilk Ukrayna haberi geldi, Türkiye gündeminden seçilmesini bekliyor ve 5 dakikada tek haber az geldi.
+      Seçimi Türkiye ağırlıklı yap; onay döneminde daha fazla aday göstermeyi konuş (paylaşım sınırı ayrı kalsın).
+- [ ] Günlük özet Reels'i 21 Aralık sabahı Telegram'a geldi mi, kullanıcıyla kontrol et.
+- [ ] Instagram: Meta'da `haber-bot` uygulaması açıldı (ID 1644619230244271, Instagram API kullanım durumu ekli).
+      Sırada: "Haber Var" adıyla yeni işletme portföyü aç (kullanıcıya sor; mevcut "Şirincix Bebek" portföyünü kullanma),
+      uygulamaya bağla, @habervar.tr'yi bağla, `IG_USER_ID` ve `IG_ACCESS_TOKEN`'ı GitHub Secrets'a ekle (60 günde yenile).
+- [ ] X (Twitter) hesabı: Instagram oturduktan sonra; ücretsiz API sınırını o gün kontrol et.
+- [ ] Açıklayıcı Reels (1-2 dk, tek konu, 2D animasyon/harita, basit dil).
+- [ ] Obsidian "ikinci beyin" kurulumu (sonraya).

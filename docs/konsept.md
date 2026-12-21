@@ -22,3 +22,4 @@ Kullanıcının istediği sayfa (20 Aralık 2026):
 
 **How to apply:** Tasarım, eşik ve Gemini yönergesi değişikliklerini bu ölçütlere göre değerlendir. Kullanıcının Telegram hesabı yok; onay yolu [[onay-yolu]] henüz kararlaştırılmadı.
 - Sonra kurulacak: Obsidian ile 'ikinci beyin' (proje notları), sistem büyüdükçe karışıklığı azaltmak için kullanıcı istedi.
+- Sayfa adı: Haber Var, kullanıcı adı @habervar.tr (eski lillia.shop hesabı, 21.12.2026). Logo henüz yok.
