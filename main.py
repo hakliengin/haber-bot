@@ -118,12 +118,14 @@ def prepare_instant() -> None:
     cfg, con = SETTINGS["publish"], db()
     rank_new()
     n, last = con.execute("SELECT COUNT(*), MAX(ts) FROM queue WHERE kind!='reel' AND ts>=?", (time.time() - 86400,)).fetchone()
+    sent = 0
     for st in con.execute("""SELECT s.*, w.worth, w.data FROM stories s JOIN written w ON w.story=s.id
             WHERE s.status='new' AND s.first_seen>=? ORDER BY w.worth DESC, s.score DESC""", (time.time() - 6 * 3600,)).fetchall():
         urgent = st["worth"] >= cfg["urgent_worth"]        # çok önemli haber sıra ve ara beklemez
         q0, q1 = cfg.get("quiet_hours", [0, 0])
         night = q0 <= time.localtime().tm_hour < q1          # gece: takipçiyi rahatsız etme
-        if not urgent and (night or n >= cfg["max_posts_per_day"] or
+        approval = cfg["approval_mode"]                   # onay modunda bekletme yok: karar kullanıcının
+        if not approval and not urgent and (night or n >= cfg["max_posts_per_day"] or
                            (last and time.time() - last < cfg["min_minutes_between"] * 60)):
             return
         if already_covered(st["title"]):
@@ -136,7 +138,9 @@ def prepare_instant() -> None:
         cap = caption(w["headline"], w["detail"], names, st["category"])
         enqueue(st["id"], "carousel", f"{cap}\n\n{ph['credit']}" if ph else cap, files)
         mark(st["id"], "queued")
-        return                                             # çalışma başına en fazla 1 anlık gönderi
+        sent += 1
+        if not approval or sent >= 5:                      # onaysız: tur başına 1; onaylı: en fazla 5
+            return
 
 
 # ---------- Kuyruk ----------

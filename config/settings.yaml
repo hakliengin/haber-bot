@@ -13,7 +13,7 @@ publish:
   min_worth: 4             # Gemini önem puanı (1-10); 1-3 paylaşılmaz
   urgent_worth: 9          # bu ve üstü "son dakika": sıra ve ara beklemez
   max_ai_per_day: 120      # anlık haber için günlük Gemini çağrısı; kalan ücretsiz limit Reels'lere ayrılır
-  max_ai_per_hour: 8
+  max_ai_per_hour: 15
   max_ai_per_run: 3
   max_posts_per_day: 8      # örnek sayfa (Pusholder) günde ~3-5 gönderi atıyor; son dakika bu sınıra takılmaz
   min_minutes_between: 60   # iki gönderi arası en az 1 saat (son dakika hariç)
