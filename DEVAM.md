@@ -21,23 +21,26 @@ fotoğraf) → `bot/design.py` (kart) → `bot/publish.py` (onay, Instagram). Ko
 - API anahtarı isteme, dosyaya ya da sohbete yazma. Anahtarlar yalnızca GitHub Secrets'ta.
 - `main` dalına ekleme, dal silme ve force push için önce kullanıcıya sor.
 
-## Durum
-- Çalışılan dal: `feat/tek-sayfa-ve-secim`. Yukarıdaki özelliklerin hepsi burada, `main`'de eski tasarım var.
-- `GEMINI_API_KEY` GitHub Secrets'ta. Ücretsiz model ara sıra 503 (yoğunluk) verir; yedek modeller eklendi (`settings.yaml → llm`).
-- Instagram, Telegram ve Azure bağlı değil. Bot bu yüzden hiçbir şey paylaşamaz.
-- Test: `.venv\Scripts\python.exe tests\test_offline.py` ("TEST GEÇTİ" yazmalı). Değişiklikten sonra mutlaka çalıştır.
-- Gemini denemesi: GitHub → Actions → haber-bot → İş akışını çalıştır → dal `feat/tek-sayfa-ve-secim`, komut `preview`. Paylaşım yapmaz.
+## Durum (21 Aralık 2026)
+- Her şey `main` dalında ve GitHub'da çalışıyor; bilgisayar kapalı olabilir. `feat/tek-sayfa-ve-secim` aynı noktada.
+- Çalışma düzeni: `bot.yml` komutu `loop` ~5,5 saat açık kalır (5 dk'da bir tarama, 08:00 sonrası günlük özet, 2 saatte bir
+  özel Reels), bitince kendini yeniden başlatır. `quake.yml` deprem nöbetçisi AFAD'ı 30 sn'de bir kontrol eder, o da kendini
+  yeniden başlatır. GitHub zamanlayıcısı güvenilmez olduğu için bu yol seçildi. Durdurmak için Actions'ta iş akışını kapat.
+- Secrets: `GEMINI_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` var. Instagram anahtarları (`IG_USER_ID`,
+  `IG_ACCESS_TOKEN`) yok. Azure yok; ses Gemini ile (`settings.yaml → tts.provider: gemini`, ses `Charon`).
+- Telegram çalışıyor: kartlar ve onay istekleri kullanıcının telefonuna geliyor (`/onay ref`, `/red ref`).
+- Seçim: her gerçek haber aday, Gemini önem puanı verir (`min_worth: 4`). Paylaşım: günde en fazla 8, en az 60 dk ara,
+  00-07 arası yalnız son dakika (önem >= 9). Renkler: son dakika kırmızı, deprem sarı, gerisi beyaz.
+- Günlük özet: sade, merak cümlesi yok, 3-12 haber, fotoğraf + yavaş yakınlaştırma + kelime kelime altyazı + hafif efekt.
+- Test: `.venv\Scripts\python.exe tests\test_offline.py` ("TEST GEÇTİ"). Elle komut: Actions → haber-bot → Run workflow
+  → cmd: `preview`, `test-card`, `check-tts`, `daily`, `telegram-id`.
 
-## Görevler (sırayla, her seferinde bir tane)
-- [ ] 1. Son `preview` çıktısını kullanıcıyla incele. 503 hâlâ sonucu engelliyor mu, dil tarafsız mı? Gerekirse yalnızca `writer.py` kurallarını düzelt.
-- [ ] 2. Paylaşım sıklığı: kullanıcıya sor (öneri: günde en fazla 10, arada en az 60 dakika), `settings.yaml → publish` içinde değiştir.
-- [ ] 3. Kullanıcı onaylarsa dalı `main`'e ekle.
-- [ ] 4. Kullanıcı yapacak: Instagram'ı profesyonel hesaba çevirmek. Sonra `settings.yaml → account_name` alanına kullanıcı adını yaz.
-- [ ] 5. Meta uygulaması: README'deki 2. adımı kullanıcıya adım adım anlat. Anahtarları GitHub Secrets'a kullanıcı girer.
-
-## Claude'a bırak (büyük işler)
-- Onay yolu: kullanıcının Telegram hesabı yok. Seçenekler: ücretsiz Telegram hesabı ya da başka bir onay yöntemi.
-- Açıklayıcı Reels: zor konuyu öncesi, sonrası ve Türkiye'ye etkisiyle, harita ve 2D animasyonla 1-2 dakikada anlatmak.
-- Günlük yaklaşık 1 dakikalık özet Reels'inin denenmesi ve Azure seslendirme.
-- Instagram erişim jetonunun 60 günde bir otomatik yenilenmesi; Instagram'ın raw.githubusercontent.com'dan mp4 kabul edip etmediği.
-- Tasarım: @bpthaber temizliğinde ama özgün; tema rengini kullanıcı 3-4 seçenek görüp seçecek.
+## Sıradaki işler
+- [ ] Instagram: hesap `lillia.shop` (işletme hesabı, 0 gönderi) haber sayfasına dönüşecek. Kullanıcı Facebook hesabı açtı
+      ve Meta geliştirici kaydını bitirdi. Sırada: developers.facebook.com'da uygulama oluştur (Instagram API, Instagram
+      girişi), lillia.shop'u bağla, `IG_USER_ID` ve `IG_ACCESS_TOKEN`'ı GitHub Secrets'a ekle. Jeton 60 günde bir yenilenmeli.
+- [ ] Sayfa adı ve logo: kullanıcının tasarım örneğinde "NBT" yazıyor, onaylanmadı. `settings.yaml → account_name`.
+- [ ] Gemini sesinin son denemesini kullanıcı dinleyecek (talimat okuma sorunu düzeltildi).
+- [ ] Açıklayıcı Reels (1-2 dk, tek konu, 2D animasyon/harita, basit dil): örnek Akdeniz toplantısında Türkiye'nin dışarıda
+      kalması, Avrupa'nın Türkiye'deki araba üretimini desteklememesi.
+- [ ] Obsidian "ikinci beyin" kurulumu (kullanıcı istedi, sonraya).
