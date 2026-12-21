@@ -283,6 +283,12 @@ def cmd_daily() -> None:
     ref = f"daily{time.strftime('%Y%m%d')}"
     if db().execute("SELECT 1 FROM queue WHERE ref=?", (ref,)).fetchone():   # aynı gün yeniden yapıldıysa
         ref += time.strftime("_%H%M")
+    no_ai = [i for i, t in enumerate(texts, 1) if t.get("ai") is False]
+    if no_ai:                                              # kullanıcı onaylamadan önce bilsin (21.12)
+        from bot import publish
+        which = "hiçbirini" if len(no_ai) == len(texts) else ", ".join(map(str, no_ai)) + ". haberi"
+        publish.notify(f"⚠️ Günlük özet: yapay zekâ {which} yazamadı. O haberlerde yalnız başlık okunuyor. "
+                       "Onaylamadan önce dinle.")
     enqueue(ref, "reel", cap, [str(path)], chars)
     process_queue()
 
