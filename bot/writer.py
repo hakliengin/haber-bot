@@ -188,7 +188,7 @@ def write_daily(items: list[tuple[str, list]], claude: bool = False) -> list[dic
                   "ÇOK ÖNEMLİ: Aynı olay özette yalnızca BİR kez geçer. Farklı kaynaktan, farklı açıdan ya da bir "
                   "kurumun aynı olayla ilgili açıklaması olsa bile (ör. şehit haberi ve Milli Savunma Bakanlığı'nın "
                   "açıklaması, aynı depremin iki haberi) ikinci haberi ayrı madde yapma: o maddede same_as alanına "
-                  "olayın ilk geçtiği maddenin numarasını yaz, bilgisini de ilk maddenin tts'ine kat.\n{block}\n"
+                  f"olayın ilk geçtiği maddenin numarasını yaz, bilgisini de ilk maddenin tts'ine kat.\n{block}\n"
                   'JSON döndür: {"items": [{"i": numara, '
                   '"worth": 1-10, "headline": "ekranda, sonucu söyleyen <=60 karakter", "tts": "seslendirme, 1-2 '
                   'akıcı cümle, <=210 karakter, başlığı aynen tekrar etmesin, isimler virgül ve ve ile ayrılsın; '
