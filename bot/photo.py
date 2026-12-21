@@ -240,25 +240,87 @@ def _web_images(q: str, person: bool):
             yield img, ""
 
 
-def candidates(w: dict):
-    """Sırayla aday fotoğraflar: kişi adıyla, sonra Türkçe konu kelimeleriyle Bing Görseller.
-    Uygun görsel kalmazsa fotoğrafsız kart. Telegram'da "Fotoğrafı değiştir" her basışta bir sonrakine geçer."""
-    subject, scene = (w.get("subject") or "").strip(), (w.get("scene") or "").strip()
-    steps = [("kişi", lambda: _web_images(subject, True) if subject else ()),
-             ("konu", lambda: _web_images(scene, False) if scene else ())]
+OG = re.compile(r'<meta[^>]+(?:property|name)=["\'](?:og:image|twitter:image)(?::src)?["\'][^>]*content=["\']([^"\']+)'
+                r'|<meta[^>]+content=["\']([^"\']+)["\'][^>]*(?:property|name)=["\'](?:og:image|twitter:image)', re.I)
+GENERIC = re.compile(r"logo|share[-_]?img|default|manifest|placeholder|favicon|\.svg|\.gif", re.I)
+
+
+def _article_images(links: list[str]):
+    """Haberin kendi fotoğrafı (kullanıcı 21.12): haberi yazan sitelerin sayfasındaki kapak fotoğrafı
+    (og:image). Doğru kişi/olay, Türkiye'den; sunucudan erişim engeli yok (Bing GitHub'dan boş dönüyordu)."""
+    seen = set()
+    for link in links[:6]:
+        try:
+            m = OG.search(requests.get(link, headers=BROWSER, timeout=10).text[:400000])
+            u = m and html.unescape(m.group(1) or m.group(2))
+            if not u or u in seen or GENERIC.search(u):
+                continue
+            seen.add(u)
+            img = Image.open(io.BytesIO(requests.get(u, headers=BROWSER, timeout=10).content)).convert("RGB")
+        except Exception as e:  # noqa: BLE001
+            print(f"  ! haber fotoğrafı: {type(e).__name__}")
+            continue
+        if img.width >= 640 and img.height >= 360:      # haber sitelerinin kapakları 660-1280 geniş
+            yield img, ""
+
+
+def _wiki_images(name: str):
+    """Yedek: tanınmış kişinin Vikipedi sayfasındaki ana fotoğraf, yalnız büyük boyutluysa (kalite)."""
+    for host in ("tr.wikipedia.org", "en.wikipedia.org"):
+        try:
+            pages = requests.get(f"https://{host}/w/api.php", headers=UA, timeout=10, params={
+                "action": "query", "format": "json", "prop": "pageimages", "piprop": "original",
+                "titles": name, "redirects": 1}).json()["query"]["pages"]
+            src = next(iter(pages.values())).get("original", {}).get("source")
+            if not src or not re.search(r"\.jpe?g$", src, re.I):
+                continue
+            img = Image.open(io.BytesIO(_get(src).content)).convert("RGB")
+        except Exception as e:  # noqa: BLE001
+            print(f"  ! Vikipedi fotoğrafı: {type(e).__name__}")
+            continue
+        if _good(img):
+            yield img, ""
+            return
+
+
+def _ahash(img: Image.Image) -> int:
+    g = list(img.convert("L").resize((8, 8)).getdata()); m = sum(g) / 64
+    return sum(1 << i for i, v in enumerate(g) if v > m)
+
+
+def candidates(w: dict, links: list[str] | None = None):
+    """Sırayla: haberi yazan sitelerin kendi fotoğrafları -> tanınmış kişinin büyük Vikipedi fotoğrafı.
+    Aynı fotoğrafın farklı sitelerdeki kopyası bir kez sayılır. Uygun görsel yoksa fotoğrafsız kart.
+    Telegram'da "Fotoğrafı değiştir" her basışta bir sonrakine geçer."""
+    subject = (w.get("subject") or "").strip()
+    steps = [("haber", lambda: _article_images(links or [])),
+             ("Vikipedi", lambda: _wiki_images(subject) if subject else ())]
+    hashes = []
     for label, make in steps:
         try:
-            yield from make()
+            for img, credit in make():
+                h = _ahash(img)
+                if any(bin(h ^ x).count("1") <= 10 for x in hashes):
+                    continue
+                hashes.append(h)
+                yield img, credit
         except Exception as e:  # noqa: BLE001
             print(f"  ! fotoğraf araması ({label}): {type(e).__name__}: {e}")
 
 
-def for_story(w: dict, skip: int = 0) -> dict | None:
-    """skip: kaç aday atlanacak (kullanıcı fotoğrafı beğenmediyse). Aday kalmazsa None: fotoğrafsız kart."""
-    for i, (img, credit) in enumerate(candidates(w)):
-        if i >= skip:
-            return {"image": img, "credit": credit}
-    return None
+def for_story(w: dict, skip: int = 0, links: list[str] | None = None) -> dict | None:
+    """skip: kaç aday atlanacak (kullanıcı fotoğrafı beğenmediyse). İkinci farklı fotoğraf varsa 'image2'
+    (kartın ikinci sayfası). Aday kalmazsa None: fotoğrafsız kart."""
+    out = None
+    for i, (img, credit) in enumerate(candidates(w, links)):
+        if i < skip:
+            continue
+        if out is None:
+            out = {"image": img, "credit": credit, "image2": None}
+        else:
+            out["image2"] = img
+            break
+    return out
 
 
 def find(subject: str | None) -> dict | None:

@@ -144,6 +144,17 @@ def _crop(photo: Image.Image, ph_h: int, visible: int) -> Image.Image:
     return big.crop((left, top, left + W, top + ph_h))
 
 
+def _full_photo(img: Image.Image, photo: Image.Image) -> None:
+    """İkinci sayfa: fotoğraf tam boy; yalnız en altta imza okunsun diye kısa, yumuşak bir gölge."""
+    img.paste(_crop(photo, H, H - 200), (0, 0))
+    fade0, full = H - 330, H - 120
+    mask = Image.new("L", (1, H))
+    for yy in range(H):
+        t = min(1.0, max(0.0, (yy - fade0) / (full - fade0)))
+        mask.putpixel((0, yy), round(230 * t * t * (3 - 2 * t)))
+    img.paste(Image.new("RGB", (W, H), T["bg"]), (0, 0), mask.resize((W, H)))
+
+
 def _paste_photo(img: Image.Image, photo: Image.Image, text_top: int) -> None:
     """Fotoğraf kartın üst dörtte üçünü kaplar (kullanıcı 21.12: fotoğraf az görünüyordu)."""
     ph_h = min(H, max(round(H * 0.75), text_top + 80))   # fotoğraf koyu zeminin tam olduğu yere kadar iner
@@ -160,7 +171,8 @@ def _paste_photo(img: Image.Image, photo: Image.Image, text_top: int) -> None:
 
 
 def news_card(story_id: str, category: str, headline: str, body: str, sources: list[str],
-              breaking: bool = False, photo: Image.Image | None = None) -> list[str]:
+              breaking: bool = False, photo: Image.Image | None = None,
+              photo2: Image.Image | None = None) -> list[str]:
     """Haberin tamamı tek görselde: başlık, hemen altında kısa detay. Fotoğraf varsa üst bölümü kaplar."""
     color = T["accent"] if breaking else T["category_colors"].get(category, T["text"])
     OUT.mkdir(exist_ok=True)
@@ -191,7 +203,13 @@ def news_card(story_id: str, category: str, headline: str, body: str, sources: l
     draw_lines(d, (70, y + gap), bl, bf, T["text"], 1.42, shadow=bool(photo))
     footer(d, W, H, ", ".join(dict.fromkeys(sources)))
     p = str(OUT / f"{story_id}.jpg"); img.save(p, quality=92)
-    return [p]
+    if photo is None or photo2 is None:
+        return [p]
+    img2, d2 = base(W, H)                                  # ikinci sayfa: haberin ikinci fotoğrafı (kullanıcı 21.12)
+    _full_photo(img2, photo2)
+    footer(d2, W, H, ", ".join(dict.fromkeys(sources)))
+    p2 = str(OUT / f"{story_id}_2.jpg"); img2.save(p2, quality=92)
+    return [p, p2]
 
 
 def quake_card(qid: str, mag: float, place: str, depth: float, ts: float) -> list[str]:
