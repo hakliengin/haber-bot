@@ -83,11 +83,13 @@ def _gemini_tts(text: str, out: Path) -> bool:
 
 
 def synth(text: str, out: Path) -> Path:
-    """Metni mp3'e çevir: önce Gemini sesi, olmazsa Azure, ikisi de yoksa sessiz yer tutucu (deneme)."""
+    """Metni mp3'e çevir: ayardaki sağlayıcı (azure ya da gemini), olmazsa diğeri, ikisi de yoksa sessiz yer tutucu."""
     cfg = SETTINGS["tts"]
     if cfg.get("provider") == "gemini" and _gemini_tts(text, out):
         return out
     key, region = os.environ.get("AZURE_SPEECH_KEY"), os.environ.get("AZURE_SPEECH_REGION")
+    if (not key or not region) and cfg.get("provider") != "gemini" and _gemini_tts(text, out):
+        return out                                     # Azure anahtarı yoksa Gemini sesi (21.12)
     if not key or not region:                          # anahtar yoksa sessiz yer tutucu (yalnız deneme)
         secs = max(2.0, len(text) / 15)  # ~15 karakter/sn konuşma hızı tahmini
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
