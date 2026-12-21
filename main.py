@@ -149,6 +149,55 @@ def build_card(st, w: dict, names: list[str], urgent: bool, skip: int = 0) -> tu
     return files, cap
 
 
+def explainer_decision(ref: str, dec: str) -> None:
+    """GitHub'da Claude'un yaptığı videolar (bot/claude_video.py):
+    /video_<ref>        : açıklamalı video yaptır (kimlik a<ref>)
+    /onay_v<kimlik>     : hazır videoyu Reels olarak paylaş
+    /duzelt_v<kimlik> … : kullanıcının notuyla videoyu yeniden yaptır (kimlik sonuna -2, -3 …)"""
+    from bot import claude_video as cv
+    con = db()
+
+    def job_of(story: str) -> dict | None:
+        st = con.execute("SELECT data FROM written WHERE story=?", (story,)).fetchone()
+        if not st:
+            return None
+        w = json.loads(st["data"])
+        return {"headline": w.get("headline", ""), "body": w.get("body", ""), "detail": w.get("detail", ""),
+                "subject": w.get("subject", ""),
+                "sources": [{"yayinci": s["publisher"], "baslik": s["title"], "ozet": (s["summary"] or "")[:500]}
+                            for s in sources_of(story)[:8]]}
+    if dec == "video":
+        job = job_of(ref)
+        if not job:
+            publish.notify(f"Açıklamalı video: haber bulunamadı ({ref})."); return
+        ok = cv.request("aciklama", f"a{ref}", job)
+        publish.notify("🎬 Açıklamalı video hazırlanıyor. Bitince onaya gelecek (genelde 15-30 dk)." if ok
+                       else f"Açıklamalı video başlatılamadı ({ref}).")
+        return
+    if dec.startswith("duzelt"):
+        not_ = dec.partition(":")[2].strip()
+        kimlik = ref[1:]
+        taban, _, n = kimlik.partition("-")
+        yeni = f"{taban}-{int(n or 1) + 1}"
+        if taban.startswith("ozet"):
+            ok = cv.request("ozet", yeni, {"gun": f"{taban[4:8]}-{taban[8:10]}-{taban[10:12]}"}, not_)
+        else:
+            job = job_of(taban[1:])
+            ok = bool(job) and cv.request("aciklama", yeni, job, not_)
+        publish.notify(f"✏️ Video notunla yeniden hazırlanıyor: {not_ or '(not yok)'}" if ok
+                       else f"Video yeniden başlatılamadı ({ref}).")
+        return
+    if dec != "onay" or con.execute("SELECT 1 FROM posts WHERE ref=?", (ref,)).fetchone():
+        return                                                     # red ya da zaten paylaşıldı
+    info = cv.fetch_ready(ref[1:])
+    if not info:
+        publish.notify(f"Açıklamalı video bulunamadı ({ref})."); return
+    mid = publish.post_reel(info["url"], info["caption"])
+    con.execute("INSERT INTO posts(kind,ref,ts,media_id,chars) VALUES('reel',?,?,?,0)", (ref, time.time(), mid))
+    con.commit()
+    print(f"  ✓ açıklamalı video paylaşıldı: {ref} -> {mid}")
+
+
 def change_photo(ref: str) -> None:
     """Telegram'da /foto_<ref>: aynı haberi sıradaki fotoğrafla yeniden hazırlayıp yeniden onaya yollar.
     Adaylar bitince kart fotoğrafsız gelir."""
@@ -221,6 +270,13 @@ def process_queue() -> None:
                 except Exception as e:  # noqa: BLE001
                     print(f"  ! fotoğraf değiştirme {ref}: {type(e).__name__}: {e}")
                 continue
+            if dec == "video" or dec.startswith("duzelt") or ref.startswith("v"):
+                try:
+                    explainer_decision(ref, dec)
+                except Exception as e:  # noqa: BLE001
+                    print(f"  ! açıklamalı video {ref}: {type(e).__name__}: {e}")
+                    publish.notify(f"Açıklamalı video işinde hata ({ref}): {type(e).__name__}")
+                continue
             con.execute("UPDATE queue SET status=? WHERE ref=? AND status='waiting'",
                         ("approved" if dec == "onay" else "rejected", ref))
         con.commit()
@@ -278,7 +334,7 @@ def cmd_loop() -> None:
                 print(f"  ! {name}: {type(e).__name__}: {e}", flush=True)
         now = datetime.now(TZ)
         ref = f"daily{time.strftime('%Y%m%d')}"
-        if now.hour >= SETTINGS["loop"]["daily_hour"] and not db().execute(
+        if SETTINGS["daily"].get("enabled", True) and now.hour >= SETTINGS["loop"]["daily_hour"] and not db().execute(
                 "SELECT 1 FROM queue WHERE ref=?", (ref,)).fetchone() and not db().execute(
                 "SELECT 1 FROM daily_tried WHERE day=?", (ref,)).fetchone():
             db().execute("INSERT INTO daily_tried VALUES(?)", (ref,)).connection.commit()   # günde bir kez dene
