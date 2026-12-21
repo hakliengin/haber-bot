@@ -272,6 +272,15 @@ def cmd_check_ai() -> None:
     print("Gemini çalışıyor.")
 
 
+def cmd_telegram_id() -> None:
+    """Bota mesaj atan kişiye kendi sohbet numarasını Telegram'dan yollar (numara kayıtlara yazılmaz)."""
+    res = publish._tg("getUpdates", data={"timeout": 0}) or {}
+    chats = {u["message"]["chat"]["id"] for u in res.get("result", []) if u.get("message", {}).get("chat", {}).get("type") == "private"}
+    for c in chats:
+        publish._tg("sendMessage", data={"chat_id": c, "text": f"Sohbet numaran: {c}\nBunu GitHub Secrets'a TELEGRAM_CHAT_ID olarak ekle."})
+    print(f"{len(chats)} sohbete numara gönderildi" if chats else "Önce Telegram'da bota bir mesaj at, sonra tekrar çalıştır.")
+
+
 def cmd_demo() -> None:
     """İnternetsiz tasarım denemesi."""
     print(design.news_card("demo", "ekonomi", "Merkez Bankası politika faizini yüzde 2,5 puan indirdi",
@@ -295,7 +304,7 @@ def cmd_demo() -> None:
 if __name__ == "__main__":
     cmds = {"run": cmd_run, "daily": cmd_daily, "special": cmd_special, "top": cmd_top,
             "demo": cmd_demo, "check-sources": cmd_check_sources, "check-ai": cmd_check_ai,
-            "preview": cmd_preview, "watch-quakes": cmd_watch_quakes}
+            "preview": cmd_preview, "watch-quakes": cmd_watch_quakes, "telegram-id": cmd_telegram_id}
     c = sys.argv[1] if len(sys.argv) > 1 else "run"
     if c not in cmds:
         print(__doc__); sys.exit(1)
