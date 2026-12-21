@@ -41,7 +41,11 @@ STYLE = ("Okuyan haberi görselden anlasın, başka yere bakmasın. Başlık SON
          "Başlık sade, tam bir haber cümlesi olsun ve noktayla bitsin (örnek: 'Trabzon Uzungöl beyaza büründü.'); "
          "abartı, yorum, soru yok. Bir kişinin sözü haberse başlık 'Ad Soyad (unvan): \"söz\"' biçiminde olsun, "
          "sözü kısaltırken anlamını değiştirme. "
-         "Açıklama (detail) düz ve sakin bir dille yazılsın; sözlü haberlerde sözün tamamını tırnak içinde ver.")
+         "Açıklama (detail) düz ve sakin bir dille yazılsın; sözlü haberlerde sözün tamamını tırnak içinde ver. "
+         "Seslendirme (tts) metni okunurken anlaşılsın: noktalama eksiksiz olsun; birden çok kişi adı varsa "
+         "aralarına virgül koy, son ikisini 've' ile bağla; ad listesinin hemen arkasına yer ya da başka ad yazma, "
+         "yeni cümle başlat (yanlış: 'A B, C D Ankara'da', doğru: 'A B ve C D gözaltına alındı. Olay Ankara'da "
+         "yaşandı.'). Parantez, kısaltma ve simge kullanma.")
 
 
 def _gemini(prompt: str, max_tokens: int = 600) -> str | None:
@@ -135,8 +139,8 @@ def write_daily(items: list[tuple[str, list]]) -> list[dict]:
                   "açıklaması, aynı depremin iki haberi) ikinci haberi ayrı madde yapma: o maddede same_as alanına "
                   "olayın ilk geçtiği maddenin numarasını yaz, bilgisini de ilk maddenin tts'ine kat.\n{block}\n"
                   'JSON döndür: {"items": [{"i": numara, '
-                  '"worth": 1-10, "headline": "ekranda, sonucu söyleyen <=60 karakter", "tts": "seslendirme, tek '
-                  'kısa cümle, <=110 karakter, başlığı aynen tekrar etmesin", "subject": "haberin merkezindeki kişi, kurum ya da '
+                  '"worth": 1-10, "headline": "ekranda, sonucu söyleyen <=60 karakter", "tts": "seslendirme, 1-2 '
+                  'kısa cümle, <=150 karakter, başlığı aynen tekrar etmesin, isimler virgül ve ve ile ayrılsın", "subject": "haberin merkezindeki kişi, kurum ya da '
                   'yerin Türkçe Vikipedi madde adı; acı/afet haberinde boş bırak", "same_as": "aynı olay daha önceki bir maddedeyse onun '
                   'numarası, değilse 0"}]} (items her haber için sırayla)', 2000)
     if raw:
