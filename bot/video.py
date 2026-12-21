@@ -28,19 +28,28 @@ LEAD = 0.9         # videonun başında, ses başlamadan önceki sessizlik (ilk 
 FADE = 0.03        # her ses parçasının başına/sonuna çok kısa geçiş: "çıt" sesi olmasın
 
 
+PH = 960           # fotoğraf üst yarıda (kullanıcı 21.12: alt taraf koyu kalsın, yazı okunsun)
+
+
 def _bg(seg: dict) -> Image.Image | None:
-    """Fotoğraflı bölümler için koyulaştırılmış, biraz büyük zemin (yakınlaştırma payı)."""
+    """Fotoğraf ekranın üst ~%44'ünde; alta doğru yumuşakça koyu zemine karışır. Başlık ve altyazı
+    düz koyu zeminde kalır. Zemin biraz büyük çizilir (yakınlaştırma payı)."""
     ph = seg.get("photo")
     if ph is None:
         return None
     from PIL import ImageOps
-    big = ImageOps.fit(ph.convert("RGB"), (int(W * 1.1), int(H * 1.1)), Image.LANCZOS,
-                       centering=(0.5, 0.3 if ph.height > ph.width else 0.5))
-    mask = Image.new("L", (1, big.height))
-    for yy in range(big.height):                          # üst hafif, yazıların olduğu alt kısım koyu
-        t = min(1.0, max(0.0, (yy / big.height - 0.25) / 0.45))
-        top = max(0.0, 1 - yy / (big.height * 0.18))      # en üstte hesap adı okunsun
-        mask.putpixel((0, yy), round(max(110 + 120 * t, 110 + 90 * top)))
+    bw, bh = int(W * 1.1), int(H * 1.1)
+    off = (bh - H) // 2                                   # yakınlaştırma ortadan kırpar: üst pay
+    ph_h = PH + off
+    big = Image.new("RGB", (bw, bh), T["bg"])
+    big.paste(ImageOps.fit(ph.convert("RGB"), (bw, ph_h), Image.LANCZOS,
+                           centering=(0.5, 0.25 if ph.height > ph.width else 0.4)), (0, 0))
+    mask = Image.new("L", (1, bh))
+    f0, f1 = off + 330, off + PH                          # kartlardaki gibi uzun, yumuşak geçiş (kullanıcı 21.12)
+    for yy in range(bh):
+        t = min(1.0, max(0.0, (yy - f0) / (f1 - f0)))
+        top = max(0.0, 1 - (yy - off) / 260)              # en üstte hesap adı okunsun
+        mask.putpixel((0, yy), round(max(40 + 215 * t * t * (3 - 2 * t), 40 + 120 * top)))
     big.paste(Image.new("RGB", big.size, T["bg"]), (0, 0), mask.resize(big.size))
     return big
 
@@ -73,11 +82,13 @@ def _layers(seg: dict, idx: int, total: int) -> tuple[Image.Image, Image.Image]:
         y = draw_lines(ld, (80, 760), lines, f, T["text"], 1.1) + 30
         ld.text((80, y), seg.get("sub", ""), font=font("SemiBold", 44), fill=T["muted"])
     else:  # item
+        # Fotoğraf üstte (0-840); numara, etiket ve başlık altındaki koyu zeminde
         if seg.get("num"):
-            ld.text((80, 520), f"{seg['num']:02d}", font=font("Black", 200), fill=color)
-        chip(ld, (80, 790), CAT_LABEL.get(seg.get("category", ""), "GÜNDEM"), color, 34)
-        f, lines = fit_text(ld, seg["title"], "Black", W - 160, 4, 92, 52)
-        draw_lines(ld, (80, 890), lines, f, T["text"], 1.12)
+            n = f"{seg['num']:02d}"
+            ld.text((W - 80 - ld.textlength(n, font=font("Black", 110)), 850), n, font=font("Black", 110), fill=color)
+        chip(ld, (80, 885), CAT_LABEL.get(seg.get("category", ""), "GÜNDEM"), color, 34)
+        f, lines = fit_text(ld, seg["title"], "Black", W - 160, 4, 84, 50)
+        draw_lines(ld, (80, 985), lines, f, T["text"], 1.12)
     return bg, layer
 
 
