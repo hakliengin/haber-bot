@@ -17,7 +17,7 @@ publish:
   max_ai_per_run: 3
   max_posts_per_day: 999    # sınır yok (kullanıcı 21.12): puanı barajı geçen her kaliteli haber paylaşılır
   min_minutes_between: 0    # ara yok (kullanıcı 21.12): haber bayatlamadan çıkar
-  quiet_hours: [0, 7]       # gece 00-07 arası yalnız son dakika paylaşılır
+  quiet_hours: [2, 8]       # gece 02-08 arası yalnız son dakika (Pusholder ve BPT de bu saatlerde susuyor)
   approval_mode: true      # true: paylaşmadan önce onay bekler (başlangıç için önerilir)
 
 daily:
