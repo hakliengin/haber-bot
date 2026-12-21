@@ -15,8 +15,8 @@ publish:
   max_ai_per_day: 120      # anlık haber için günlük Gemini çağrısı; kalan ücretsiz limit Reels'lere ayrılır
   max_ai_per_hour: 15
   max_ai_per_run: 3
-  max_posts_per_day: 6      # Pusholder günde 3-5, BPT 16-20; biz 4-6 (son dakika bu sınıra takılmaz)
-  min_minutes_between: 90   # iki gönderi arası en az 1,5 saat (son dakika hariç)
+  max_posts_per_day: 999    # sınır yok (kullanıcı 21.12): puanı barajı geçen her kaliteli haber paylaşılır
+  min_minutes_between: 0    # ara yok (kullanıcı 21.12): haber bayatlamadan çıkar
   quiet_hours: [0, 7]       # gece 00-07 arası yalnız son dakika paylaşılır
   approval_mode: true      # true: paylaşmadan önce onay bekler (başlangıç için önerilir)
 
