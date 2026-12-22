@@ -364,9 +364,66 @@ def kart(s: dict, hesap: str = "") -> list[str]:
     return [p1, p2]
 
 
+# ---------------------------------------------------------------- Reels (kart + müzik)
+# Müzik: Pixabay'de leberch'in parçaları (kullanıcı 22.12), Pixabay İçerik Lisansı. Duyguya göre seçilir.
+MUZIK = {
+    "hüzünlü": ["2026/12/06/audio_59720341ea", "2026/10/28/audio_061eb1395c", "2026/10/28/audio_640e3db4d6",
+                "2026/10/27/audio_05fe2402ec", "2026/10/28/audio_a39a733e7e"],
+    "karanlık": ["2026/12/06/audio_4782b09174", "2026/10/29/audio_bfbba0aa94", "2026/10/28/audio_78025b32cb",
+                 "2026/10/28/audio_618efdf0eb", "2026/10/26/audio_549ba3875f"],
+    "sakin": ["2026/10/29/audio_5d057249c1", "2026/10/26/audio_2c41404e22", "2026/10/26/audio_15bfd28fa1",
+              "2026/10/24/audio_c7121b3cf4", "2026/10/25/audio_3e8c450642"],
+    "düşünceli": ["2026/10/26/audio_5b4fae95c4", "2026/10/26/audio_f5549cf90b", "2026/10/28/audio_121f414cac",
+                  "2026/10/26/audio_c58e6f53a3", "2026/10/25/audio_134aba135e"],
+    "umutlu": ["2026/10/24/audio_c79429ac96", "2026/10/06/audio_10f04d0151", "2026/10/27/audio_467ccd0358",
+               "2026/10/28/audio_31f25d86cd"],
+    "tutkulu": ["2026/10/26/audio_76b68ecb5c", "2026/10/06/audio_aac549b9fc", "2026/10/10/audio_d84664dcdc",
+                "2026/10/24/audio_040c288a1b"]}
+
+
+def _muzik(duygu: str, tohum: str) -> str | None:
+    liste = MUZIK.get(duygu) or MUZIK["düşünceli"]
+    yol = CIKTI / f"m_{tohum}.mp3"
+    for m in random.Random(tohum).sample(liste, len(liste)):
+        try:
+            r = requests.get(f"https://cdn.pixabay.com/audio/{m}.mp3", headers={"User-Agent": "Mozilla/5.0"}, timeout=60)
+            if r.ok and len(r.content) > 100_000:
+                yol.write_bytes(r.content)
+                return str(yol)
+        except Exception:  # noqa: BLE001
+            pass
+    return None
+
+
+def reel(s: dict, hesap: str = "") -> str:
+    """9:16 video: 1. sayfa (söz) + 2. sayfa (yorum), yumuşak geçiş, duyguya uygun müzik."""
+    import subprocess
+    global Hh
+    eski, Hh = Hh, 1920
+    try:
+        p1, p2 = kart(dict(s, id=s["id"] + "_r"), hesap)
+    finally:
+        Hh = eski
+    t1 = max(7.0, min(14.0, len(s["soz"].split()) * 0.42))     # okuma süresi
+    t2, gecis = 6.0, 1.0
+    top = t1 + t2 - gecis
+    cikti = str(CIKTI / f"{s['id']}.mp4")
+    muzik = _muzik(s.get("duygu", ""), s["id"])
+    k = ["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-t", str(t1), "-i", p1, "-loop", "1", "-t", str(t2), "-i", p2]
+    if muzik:
+        k += ["-ss", "8", "-i", muzik]
+    f = (f"[0][1]xfade=transition=fade:duration={gecis}:offset={t1 - gecis},format=yuv420p,fps=30[v]")
+    if muzik:
+        f += f";[2:a]afade=t=in:d=1.5,afade=t=out:st={top - 2.5}:d=2.5,volume=0.8[a]"
+    k += ["-filter_complex", f, "-map", "[v]"] + (["-map", "[a]", "-c:a", "aac", "-b:a", "160k"] if muzik else []) + \
+         ["-t", str(top), "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-movflags", "+faststart", cikti]
+    subprocess.run(k, check=True)
+    return cikti
+
+
 # ---------------------------------------------------------------- onay + paylaşım
 HESAP = os.environ.get("SOZ_HESAP", "")                  # kartın altındaki hesap adı (yeni ad gelince)
-SAATLER = [10, 15, 21]                                    # TR saatiyle günlük paylaşım saatleri
+SAATLER = [13, 19, 23]                                   # TR: öğlen, akşam, gece birer Reels (kullanıcı 22.12)
 BEKLEYEN_EN_COK = 3                                       # cevapsız onay isteği en çok bu kadar
 ETIKET = "#kitap #alıntı #edebiyat #felsefe #şiir #kitapalıntıları #günününsözü"
 
@@ -375,6 +432,7 @@ def aciklama(s: dict) -> str:
     imza = "— " + s["yazar"] + (f", {s['eser']}" if s.get("eser") and s["eser"] != s["yazar"] else "")
     tema = re.sub(r"\W", "", (s.get("tema") or "").lower())
     arka = f"\n\nArka plan: {s['tablo']['ad']}" if s.get("tablo") else ""
+    arka += "\nMüzik: leberch (Pixabay)"
     return f"“{s['soz']}”\n\n{imza}\n\n{s.get('yorum', '')}{arka}\n\n{ETIKET}" + (f" #{tema}" if tema else "")
 
 
@@ -403,7 +461,7 @@ def calis() -> None:
     if slot is not None and veri.get("son_slot") != anahtar and veri["hazir"]:
         s = veri["hazir"].pop(0)
         try:
-            kim = publish.post_carousel(publish.upload_media(kart(s, HESAP)), aciklama(s))
+            kim = publish.post_reel(publish.upload_media([reel(s, HESAP)])[0], aciklama(s))   # Reels + müzik
             veri["paylasilan"].append({"id": s["id"], "tarih": f"{simdi:%Y-%m-%d %H:%M}", "ig": kim})
             veri["son_slot"] = anahtar
             print(f"✓ paylaşıldı: {s['id']} ({s['yazar']})")
@@ -425,7 +483,7 @@ def calis() -> None:
         if s["tablo"]:
             veri["tablolar"] = (veri["tablolar"] + [s["tablo"]["dosya"]])[-18:]   # 18 gönderi geçmeden tekrar yok (kullanıcı 22.12)
         ref = "s" + s["id"]
-        publish.ask_approval(ref, aciklama(s) + f"\n\n(duygu: {s['duygu']} · kaynak: {s['kaynak']})", kart(s, HESAP))
+        publish.ask_approval(ref, aciklama(s) + f"\n\n(duygu: {s['duygu']} · kaynak: {s['kaynak']})", [reel(s, HESAP)])
         veri["bekleyen"][ref] = s
         print(f"→ onaya gönderildi: {ref} ({s['yazar']})")
     print(f"durum: bekleyen {len(veri['bekleyen'])}, hazır {len(veri['hazir'])}, paylaşılan {len(veri['paylasilan'])}")
