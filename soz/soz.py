@@ -160,9 +160,9 @@ def adaylar(baslik: str, host: str = "tr.wikiquote.org") -> list[dict]:
 def soz_bul(veri: dict, deneme: int = 6) -> dict | None:
     sayfalar = sayfa_listesi(veri)
     for _ in range(deneme):
-        zar = random.random()                            # %45 kişisel gelişim, %30 dünya edebiyatı, %25 Türkçe Vikisöz
-        gelisim = zar < 0.45
-        dunya = (gelisim and random.random() < 0.8) or (not gelisim and zar < 0.75)
+        zar = random.random()     # eski düzen sürer, gelişim araya girer (kullanıcı 22.12): %30 gelişim, %35 dünya, %35 Türkçe
+        gelisim = zar < 0.30
+        dunya = (gelisim and random.random() < 0.8) or (not gelisim and zar < 0.65)
         host = "en.wikiquote.org" if dunya else "tr.wikiquote.org"
         if gelisim:
             baslik = random.choice([x.strip() for x in GELISIM_EN.replace("\n", "").split("|")] if dunya else GELISIM_TR)
