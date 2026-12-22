@@ -51,6 +51,15 @@ Nikos Kazantzakis|Constantine P. Cavafy|Homer|Sophocles|Euripides|Heraclitus|Soc
 Simone Weil|Hannah Arendt|Ludwig Wittgenstein|Antoine de Saint-Exupéry|Samuel Beckett|Ernest Hemingway|John Steinbeck|
 F. Scott Fitzgerald|William Shakespeare|John Milton|William Blake|John Keats|Percy Bysshe Shelley|Lord Byron|T. S. Eliot|
 W. B. Yeats|Mary Oliver|Charles Bukowski|Sylvia Plath|Edgar Allan Poe|Mark Twain|George Orwell|Aldous Huxley|Kurt Vonnegut"""
+# Kişisel gelişim (kullanıcı 22.12: payı artsın): disiplin, irade, pes etmemek, karakter; eril, sağlam ton
+GELISIM_EN = """Marcus Aurelius|Seneca the Younger|Epictetus|Viktor Frankl|Ralph Waldo Emerson|Theodore Roosevelt|
+Miyamoto Musashi|Sun Tzu|Confucius|Friedrich Nietzsche|Aristotle|Socrates|Plato|Heraclitus|Henry David Thoreau|
+Johann Wolfgang von Goethe|Lao Tzu|Zhuangzi|Rumi|Khalil Gibran|Fyodor Dostoyevsky|Leo Tolstoy|Albert Camus|
+Søren Kierkegaard|Arthur Schopenhauer|Michel de Montaigne|Baltasar Gracián|François de La Rochefoucauld|Cicero|
+Plutarch|Thucydides|Carl Jung|William James|Hermann Hesse|Rainer Maria Rilke|Ernest Hemingway|Jack London|
+Nelson Mandela|Frederick Douglass|Booker T. Washington|Abraham Lincoln|Muhammad Ali|Bruce Lee|Leonardo da Vinci"""   # pop-motivasyoncular yok
+GELISIM_TR = ["Mustafa Kemal Atatürk", "Mevlânâ Celâleddîn-i Rûmî", "Yunus Emre", "Hz. Ali", "Şems-i Tebrizi",
+              "Hacı Bektaş-ı Veli", "Nazım Hikmet", "Cemil Meriç", "Necip Fazıl Kısakürek", "İlber Ortaylı", "Aziz Sancar"]
 DUYGULAR = ["hüzünlü", "umutlu", "karanlık", "sakin", "tutkulu", "düşünceli"]
 
 W, Hh = 1080, 1350
@@ -151,9 +160,14 @@ def adaylar(baslik: str, host: str = "tr.wikiquote.org") -> list[dict]:
 def soz_bul(veri: dict, deneme: int = 6) -> dict | None:
     sayfalar = sayfa_listesi(veri)
     for _ in range(deneme):
-        dunya = random.random() < 0.5                    # yarı yarıya Türkçe Vikisöz / dünya (İngilizce Wikiquote)
+        zar = random.random()                            # %45 kişisel gelişim, %30 dünya edebiyatı, %25 Türkçe Vikisöz
+        gelisim = zar < 0.45
+        dunya = (gelisim and random.random() < 0.8) or (not gelisim and zar < 0.75)
         host = "en.wikiquote.org" if dunya else "tr.wikiquote.org"
-        baslik = random.choice([x.strip() for x in DUNYA.replace("\n", "").split("|")] if dunya else sayfalar)
+        if gelisim:
+            baslik = random.choice([x.strip() for x in GELISIM_EN.replace("\n", "").split("|")] if dunya else GELISIM_TR)
+        else:
+            baslik = random.choice([x.strip() for x in DUNYA.replace("\n", "").split("|")] if dunya else sayfalar)
         ad = [a for a in adaylar(baslik, host) if hashlib.md5(a["soz"].encode()).hexdigest()[:10] not in veri["kullanilan"]]
         if len(ad) < 2:
             continue
@@ -166,7 +180,12 @@ def soz_bul(veri: dict, deneme: int = 6) -> dict | None:
             "parça, cümle ortasında biten olmaz), derin ve evrensel (insan, hayat, aşk, yalnızlık, zaman, ölüm, umut, "
             "pes etmemek, insan doğası, evren); kutsal kitaplardan, her dinden ve milletten olabilir; ama siyasi propaganda, "
             "dinler arası kavga/aşağılama, nefret, cinsellik, belirli kişiye saldırı OLMAZ. Akademik/ders kitabı dili olmaz. "
-            + ("Alıntılar İngilizce: seçtiğini Türkçeye edebi ve SADIK çevir (anlam eklemeden). " if dunya else "") +
+            + ("Alıntılar İngilizce: seçtiğini Türkçeye edebi ve SADIK çevir (anlam eklemeden). " if dunya else "")
+            + ("BU GÖNDERİ KİŞİSEL GELİŞİM: disiplin, irade, pes etmemek, karakter, cesaret, alışkanlık, zorluğa "
+               "dayanmak, kendini aşmak konulu sözü seç; sağlam ve erkeksi bir ton. Poster/motivasyon sayfası klişesi "
+               "(\"hayallerinin peşinden git\", \"asla vazgeçme\" tadında, herkesin bildiği boş laflar) KESİNLİKLE OLMAZ: "
+               "düşünce derinliği olan, ilk kez duyulunca durduran söz olsun; yoksa secim = -1. "
+               "Yorum da okuyanı harekete geçirsin. " if gelisim else "") +
             "Hiçbiri bu çıtayı geçmiyorsa secim = -1.\n\n" + liste +
             '\n\nJSON: {"secim": numara, "yazar": "sözün sahibi (sayfa bir eserse eserin yazarı)", '
             '"eser": "eser adı ya da boş (Türkçe bilinen adıyla)", '
