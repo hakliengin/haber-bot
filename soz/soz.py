@@ -471,6 +471,15 @@ def calis() -> None:
             print(f"  ! paylaşılamadı: {e}")
             publish.notify(f"⚠️ Onayladığın söz paylaşılamadı, sonraki saatte yeniden denenecek: {str(e)[:200]}")
 
+    for ref, s in veri["bekleyen"].items():               # resimle gitmiş eski istekler müzikli video olarak bir kez daha
+        if not s.get("reel"):
+            try:
+                publish.ask_approval(ref, aciklama(s) + f"\n\n(duygu: {s['duygu']} · kaynak: {s['kaynak']})", [reel(s, HESAP)])
+                s["reel"] = True
+                print(f"→ müzikli video olarak yeniden gönderildi: {ref}")
+            except Exception as e:  # noqa: BLE001
+                print(f"  ! video yapılamadı {ref}: {e}")
+
     eksik = BEKLEYEN_EN_COK - len(veri["bekleyen"])       # 3) onay stoğu (hazır sıra 6'yı geçmesin)
     if len(veri["hazir"]) >= 6:
         eksik = 0
@@ -485,6 +494,7 @@ def calis() -> None:
             veri["tablolar"] = (veri["tablolar"] + [s["tablo"]["dosya"]])[-18:]   # 18 gönderi geçmeden tekrar yok (kullanıcı 22.12)
         ref = "s" + s["id"]
         publish.ask_approval(ref, aciklama(s) + f"\n\n(duygu: {s['duygu']} · kaynak: {s['kaynak']})", [reel(s, HESAP)])
+        s["reel"] = True
         veri["bekleyen"][ref] = s
         print(f"→ onaya gönderildi: {ref} ({s['yazar']})")
     print(f"durum: bekleyen {len(veri['bekleyen'])}, hazır {len(veri['hazir'])}, paylaşılan {len(veri['paylasilan'])}")
