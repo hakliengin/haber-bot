@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
-      - run: pip install requests pillow pyyaml
+      - run: pip install requests pillow pyyaml && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - uses: actions/cache/restore@v4
         with: { path: data/soz.json, key: "soz-${{ github.run_id }}", restore-keys: "soz-" }
       - run: python soz/soz.py calis
