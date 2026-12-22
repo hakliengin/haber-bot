@@ -422,6 +422,7 @@ def reel(s: dict, hesap: str = "") -> str:
 
 
 # ---------------------------------------------------------------- onay + paylaşım
+PAYLASIM_ACIK = False   # hesap adı düzelene kadar paylaşım YOK (kullanıcı 22.12); onaylananlar sırada bekler
 HESAP = os.environ.get("SOZ_HESAP", "")                  # kartın altındaki hesap adı (yeni ad gelince)
 SAATLER = [13, 19, 23]                                   # TR: öğlen, akşam, gece birer Reels (kullanıcı 22.12)
 BEKLEYEN_EN_COK = 3                                       # cevapsız onay isteği en çok bu kadar
@@ -458,7 +459,7 @@ def calis() -> None:
 
     slot = max([h for h in SAATLER if simdi.hour >= h], default=None)   # 2) sırası gelen paylaşım
     anahtar = f"{simdi:%Y-%m-%d}-{slot}"
-    if slot is not None and veri.get("son_slot") != anahtar and veri["hazir"]:
+    if PAYLASIM_ACIK and slot is not None and veri.get("son_slot") != anahtar and veri["hazir"]:
         s = veri["hazir"].pop(0)
         try:
             kim = publish.post_reel(publish.upload_media([reel(s, HESAP)])[0], aciklama(s))   # Reels + müzik
