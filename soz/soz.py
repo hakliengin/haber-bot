@@ -190,12 +190,19 @@ def soz_bul(veri: dict, deneme: int = 6) -> dict | None:
 
 # ---------------------------------------------------------------- görsel
 # Arka plan: telifi bitmiş ressam tabloları, karartılmış (kullanıcı 22.12). Kaynak: Vikimedya Commons.
-RESSAMLAR = {"hüzünlü": ["Isaac Levitan", "Caspar David Friedrich", "Vilhelm Hammershøi"],
-             "umutlu": ["Claude Monet", "Ivan Shishkin", "Albert Bierstadt"],
-             "karanlık": ["Ivan Aivazovsky", "Caspar David Friedrich", "Rembrandt", "Arkhip Kuindzhi"],
-             "sakin": ["Claude Monet", "Ivan Shishkin", "Osman Hamdi Bey"],
-             "tutkulu": ["Ivan Aivazovsky", "Vincent van Gogh"],
-             "düşünceli": ["Vilhelm Hammershøi", "Rembrandt", "Vincent van Gogh", "Osman Hamdi Bey"]}
+RESSAMLAR = {   # duyguya göre; hepsi telifi bitmiş (ölümünden 70+ yıl geçmiş) ressamlar
+    "hüzünlü": ["Isaac Levitan", "Caspar David Friedrich", "Vilhelm Hammershøi", "John Atkinson Grimshaw", "Arnold Böcklin",
+                "Alfred Sisley", "Jean-François Millet", "Edvard Munch", "George Inness", "Johan Christian Dahl"],
+    "umutlu": ["Claude Monet", "Ivan Shishkin", "Albert Bierstadt", "Camille Pissarro", "Thomas Cole", "Carl Larsson",
+               "Frederic Edwin Church", "Vasily Polenov", "John Constable", "Claude Lorrain"],
+    "karanlık": ["Ivan Aivazovsky", "Caspar David Friedrich", "Rembrandt", "Arkhip Kuindzhi", "John Atkinson Grimshaw",
+                 "Arnold Böcklin", "Winslow Homer", "Andreas Achenbach", "Jacob van Ruisdael", "Hubert Robert"],
+    "sakin": ["Claude Monet", "Ivan Shishkin", "Osman Hamdi Bey", "Alfred Sisley", "Camille Pissarro", "Fausto Zonaro",
+              "Johan Christian Dahl", "Akseli Gallen-Kallela", "Konstantin Korovin", "Hoca Ali Rıza"],
+    "tutkulu": ["Ivan Aivazovsky", "Vincent van Gogh", "Winslow Homer", "Frederic Edwin Church", "Thomas Cole",
+                "Ilya Repin", "Gustave Courbet", "Andreas Achenbach"],
+    "düşünceli": ["Vilhelm Hammershøi", "Rembrandt", "Vincent van Gogh", "Osman Hamdi Bey", "Johannes Vermeer",
+                  "Carl Larsson", "Ilya Repin", "Jean-François Millet", "Gustave Courbet", "Fausto Zonaro"]}
 TABLO_YASAK = re.compile(r"(?i)nude|naked|akt|modell|bath|venus|crucif|martyr|massacre|abduct|death|dead|corpse|"
                          r"battle|danaë|danae|susanna|bather|odalisque|lucretia|sketch|drawing|etching|letter|signature|page|"
                          r"\bp\.|book|journal|обозрение|catalog|stamp|museum shop|frame|photo")
@@ -205,21 +212,28 @@ def _commons(**p) -> dict:
     return requests.get("https://commons.wikimedia.org/w/api.php", params={"format": "json", **p}, headers=H, timeout=60).json()
 
 
-def tablo_sec(duygu: str, tohum: str) -> dict | None:
+def tablo_sec(duygu: str, tohum: str, kullanilan: list | None = None) -> dict | None:
+    """Duyguya uygun ressamdan, daha önce kullanılmamış bir tablo (binlerce sonucun rastgele bir yerinden)."""
     r = random.Random(tohum)
-    for _ in range(4):
+    kullanilan = set(kullanilan or [])
+    for _ in range(6):
         ressam = r.choice(RESSAMLAR.get(duygu, RESSAMLAR["düşünceli"]))
+        ara = f'deepcat:"Paintings by {ressam}" filetype:bitmap'
         try:
-            j = _commons(action="query", list="search", srnamespace=6, srlimit=50, sroffset=r.choice([0, 50, 100]),
-                         srsearch=f'deepcat:"Paintings by {ressam}" filetype:bitmap')
+            top = _commons(action="query", list="search", srnamespace=6, srlimit=1, srsearch=ara)["query"]["searchinfo"]["totalhits"]
+            if top < 5:
+                continue
+            j = _commons(action="query", list="search", srnamespace=6, srlimit=50, srsearch=ara,
+                         sroffset=r.randint(0, max(0, min(top, 2000) - 50)))
             soyad = re.sub(r"[^a-z]", "", ressam.split()[-1].lower().replace("ø", "o"))
             ad = [x["title"] for x in j["query"]["search"] if not TABLO_YASAK.search(x["title"])
-                  and soyad[:6] in re.sub(r"[^a-z]", "", x["title"].lower().replace("ø", "o"))]
+                  and soyad[:6] in re.sub(r"[^a-z]", "", x["title"].lower().replace("ø", "o"))
+                  and x["title"] not in kullanilan]
             if not ad:
                 continue
             dosya = r.choice(ad)
             ii = list(_commons(action="query", titles=dosya, prop="imageinfo", iiprop="url|extmetadata|size",
-                               iiurlwidth=1200)["query"]["pages"].values())[0]["imageinfo"][0]
+                               iiurlwidth=1600)["query"]["pages"].values())[0]["imageinfo"][0]
         except Exception:  # noqa: BLE001
             continue
         if ii.get("width", 0) < 800:
@@ -234,10 +248,11 @@ def tablo_sec(duygu: str, tohum: str) -> dict | None:
         parca = [re.sub(r"^[A-Z][a-z]+:\s*", "", p) for p in parca]
         latin = [p for p in parca if re.fullmatch(r"[\x20-\x7eÀ-ÿĞğŞşİıÖöÜüÇç’'–]+", p)]
         baslik = (latin or parca or [re.sub(r"\.\w+$", "", dosya[5:])])[-1]
-        baslik = re.sub(r"\s+\d{3,}$", "", baslik)
+        baslik = re.sub(r"(?i)\s*" + re.escape(ressam) + r".*$", "", baslik)
+        baslik = re.sub(r"\s*\(\d{4}\)\s*$|\s+\d{3,}$", "", baslik).strip(" -–,")
         baslik = re.sub(r"(?i)\s*(?:[-–,]|\bby\b)\s*(?:by\s+)?" + re.escape(ressam.split()[0]) + r".*$", "", baslik).strip(" -–,") or baslik
         yil = re.search(r"1[2-8]\d\d|19[0-2]\d", temiz("DateTimeOriginal") + " " + dosya)
-        return {"url": ii["thumburl"], "ad": f"{ressam}, {baslik[:90]}" + (f" ({yil.group()})" if yil else "")}
+        return {"url": ii["thumburl"], "dosya": dosya, "ad": f"{ressam}, {baslik[:90]}" + (f" ({yil.group()})" if yil else "")}
     return None
 
 
@@ -253,8 +268,8 @@ def _tablo_zemin(t: dict) -> Image.Image | None:
     o = max(W / w, Hh / h)
     im = im.resize((int(w * o) + 1, int(h * o) + 1), Image.LANCZOS)
     w, h = im.size
-    im = im.crop(((w - W) // 2, (h - Hh) // 2, (w - W) // 2 + W, (h - Hh) // 2 + Hh)).filter(ImageFilter.GaussianBlur(4))
-    im = Image.blend(Image.new("RGB", (W, Hh), (0, 0, 0)), im, 0.22)          # belli belirsiz
+    im = im.crop(((w - W) // 2, (h - Hh) // 2, (w - W) // 2 + W, (h - Hh) // 2 + Hh))
+    im = Image.blend(Image.new("RGB", (W, Hh), (0, 0, 0)), im, 0.15)          # net ama karanlık (kullanıcı 22.12)
     golge = Image.new("L", (W, Hh), 0)
     ImageDraw.Draw(golge).ellipse((-W * 0.3, -Hh * 0.25, W * 1.3, Hh * 1.25), fill=255)
     return Image.composite(im, Image.new("RGB", (W, Hh), (0, 0, 0)), golge.filter(ImageFilter.GaussianBlur(160)))
@@ -406,7 +421,9 @@ def calis() -> None:
             continue
         veri["kullanilan"].append(s["id"])
         s["t"] = time.time()
-        s["tablo"] = tablo_sec(s["duygu"], s["id"])
+        s["tablo"] = tablo_sec(s["duygu"], s["id"], veri.setdefault("tablolar", []))
+        if s["tablo"]:
+            veri["tablolar"].append(s["tablo"]["dosya"])          # aynı tablo bir daha seçilmez
         ref = "s" + s["id"]
         publish.ask_approval(ref, aciklama(s) + f"\n\n(duygu: {s['duygu']} · kaynak: {s['kaynak']})", kart(s, HESAP))
         veri["bekleyen"][ref] = s
