@@ -423,7 +423,7 @@ def calis() -> None:
         s["t"] = time.time()
         s["tablo"] = tablo_sec(s["duygu"], s["id"], veri.setdefault("tablolar", []))
         if s["tablo"]:
-            veri["tablolar"].append(s["tablo"]["dosya"])          # aynı tablo bir daha seçilmez
+            veri["tablolar"] = (veri["tablolar"] + [s["tablo"]["dosya"]])[-18:]   # 18 gönderi geçmeden tekrar yok (kullanıcı 22.12)
         ref = "s" + s["id"]
         publish.ask_approval(ref, aciklama(s) + f"\n\n(duygu: {s['duygu']} · kaynak: {s['kaynak']})", kart(s, HESAP))
         veri["bekleyen"][ref] = s
