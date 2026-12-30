@@ -1,0 +1,40 @@
+name: fiyat-tarayici
+
+on:
+  schedule:
+    - cron: "23 4 * * *"       # her sabah 07:23 (TR)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["fiyat/**", ".github/workflows/fiyat.yml"]
+
+concurrency: { group: fiyat, cancel-in-progress: false }
+
+permissions:
+  contents: write              # fiyat geçmişi 'fiyat-verisi' dalına eklenir
+
+jobs:
+  tara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: { PYTHONUNBUFFERED: "1", PYTHONIOENCODING: utf8, TZ: Europe/Istanbul }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: fiyat-verisi, path: veri }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q "lxml>=5"
+      - run: python -m fiyat.depo yukle veri
+      - run: |
+          set -o pipefail
+          python -m fiyat.tara 40 | tee veri/son-tarama.txt
+          { echo '```'; cat veri/son-tarama.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - run: python -m fiyat.depo yaz veri
+      - name: Geçmişi kaydet
+        working-directory: veri
+        run: |
+          git config user.name fiyat-tarayici
+          git config user.email actions@users.noreply.github.com
+          git add -A
+          git diff --cached --quiet || { git commit -qm "Fiyatlar $(date +%F)"; git push -q; }
