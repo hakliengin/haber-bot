@@ -1,0 +1,36 @@
+www.n11.com                    sayfa=  0 urun=    0 indirimli=    0     0sn robots 403
+www.eveshop.com.tr             sayfa=  0 urun=    0 indirimli=    0     0sn robots 403
+www.flo.com.tr                 sayfa=  0 urun=    0 indirimli=    0     1sn 
+www.instreet.com.tr            sayfa=  0 urun=    0 indirimli=    0     1sn 
+www.sneaksup.com               sayfa=  0 urun=    0 indirimli=    0     0sn robots 403
+www.trendyol.com               sayfa=  4 urun=  148 indirimli=   55    13sn 403x1
+www.bim.com.tr                 sayfa=  7 urun=  376 indirimli=    0    13sn 
+www.lesbenjamins.com           sayfa=  8 urun= 1064 indirimli=  787    16sn 
+www.korayspor.com              sayfa=  0 urun=    0 indirimli=    0     0sn robots 403
+www.ramsey.com.tr              sayfa= 12 urun= 1558 indirimli= 1396    17sn 
+www.kigili.com                 sayfa= 12 urun= 2248 indirimli=    0    18sn 
+www.superstep.com.tr           sayfa=  8 urun=  298 indirimli=  134    21sn 
+www.barcin.com                 sayfa=  7 urun=  138 indirimli=   76    11sn 
+tr.puma.com                    sayfa= 14 urun=  223 indirimli=  174    32sn 
+www.rossmann.com.tr            sayfa= 40 urun=  365 indirimli=  287    53sn 
+www.gratis.com                 sayfa= 40 urun=  534 indirimli=    0    62sn 
+www.ltbjeans.com               sayfa= 12 urun=    0 indirimli=    0    30sn 
+www.jackjones.com.tr           sayfa=  0 urun=    0 indirimli=    0     2sn 
+www.avva.com.tr                sayfa= 28 urun=  944 indirimli=  610    48sn 
+www.boyner.com.tr              sayfa= 40 urun=  710 indirimli=  558    74sn 
+www.mavi.com                   sayfa= 40 urun=    0 indirimli=    0    58sn 
+www.sportive.com.tr            sayfa= 11 urun=    0 indirimli=    0    28sn 
+www.altinyildizclassics.com    sayfa=  0 urun=    0 indirimli=    0     1sn 
+www.lcw.com                    sayfa=  0 urun=    0 indirimli=    0     0sn robots 403
+www.beymen.com                 sayfa= 40 urun= 1438 indirimli=  752    86sn 
+www.saatvesaat.com.tr          sayfa= 40 urun=  384 indirimli=  187    68sn 
+www.koton.com                  sayfa= 40 urun=  726 indirimli=  187    92sn 
+www.thedad.com.tr              sayfa= 22 urun=    0 indirimli=    0    36sn 
+www.hummel.com.tr              sayfa= 40 urun=  474 indirimli=  211   116sn 
+www.network.com.tr             sayfa= 40 urun=    0 indirimli=    0   118sn 
+www.hatemoglu.com              sayfa= 40 urun=    0 indirimli=    0    66sn 
+www.tudors.com                 sayfa= 40 urun=  755 indirimli=  755    75sn 
+www.dsdamat.com                sayfa= 40 urun=  626 indirimli=  343    81sn 404x1
+www.colins.com.tr              sayfa= 40 urun=  868 indirimli=  577   139sn 
+www.loft.com.tr                sayfa= 40 urun=  601 indirimli=  135   113sn 
+TOPLAM 14478
